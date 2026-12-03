@@ -51,7 +51,7 @@ Site-ul merge complet și fără API: sondajul arată doar alegerea ta, iar cont
 ### 2. Site + API cu PostgreSQL, prin Docker (ca în producție)
 
 ```bash
-docker compose up --build    # http://localhost:8080
+docker compose up --build    # http://localhost:8090
 ```
 
 Pornește trei containere: `db` (PostgreSQL 17), `api` (aplică singur migrațiile) și `web` (nginx).
@@ -67,6 +67,18 @@ npm run dev                                      # site pe http://localhost:4321
 ```
 
 Fără `DATABASE_URL`, API-ul pornește cu stocare în memorie (utilă pentru încercări rapide).
+
+### Porturi folosite
+
+| Port | Ce rulează |
+| --- | --- |
+| 4321 | Site-ul în dezvoltare (`npm run dev`) |
+| 8787 | API-ul în dezvoltare (`npm run dev:api`) |
+| 8090 | Totul prin Docker (`docker compose up`) |
+| 5434 | PostgreSQL din Docker, accesibil doar de pe calculatorul tău |
+
+Am evitat intenționat 80, 3000, 3100, 3200, 8080 și 8081, ca să poată rula în paralel cu celelalte proiecte.
+Dacă vrei alt port pentru site în dezvoltare: `npm run dev -- --port 4400`.
 
 ## Comenzi utile
 

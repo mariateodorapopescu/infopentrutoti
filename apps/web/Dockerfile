@@ -9,7 +9,7 @@ RUN npm ci -w apps/web --include-workspace-root=false
 COPY apps/web apps/web
 # „/” = API-ul e pe același domeniu (nginx trimite /api către containerul api)
 ARG PUBLIC_API_URL=/
-ARG PUBLIC_SITE_URL=http://localhost:8080
+ARG PUBLIC_SITE_URL=http://localhost:8090
 ENV PUBLIC_API_URL=$PUBLIC_API_URL PUBLIC_SITE_URL=$PUBLIC_SITE_URL
 RUN npm run build -w apps/web
 
