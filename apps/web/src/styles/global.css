@@ -1,0 +1,252 @@
+/* ============================================================
+   Info pentru toți — stiluri globale
+   Organizare: 1) tokens (variabile)  2) reset  3) tipografie
+               4) utilitare  5) proză (articole)  6) stări de animație
+   ============================================================ */
+
+@import '@fontsource-variable/unbounded';
+@import '@fontsource-variable/manrope';
+@import '@fontsource-variable/jetbrains-mono';
+
+/* ---------- 1. Tokens ----------
+   Toate culorile, spațiile și fonturile stau aici. Dacă vrei să schimbi
+   identitatea vizuală, modifici doar acest bloc. */
+:root {
+  --ink: #07080f;          /* fundalul principal, aproape negru, cu nuanță albastră */
+  --ink-2: #0e1020;        /* suprafețe ridicate (carduri) */
+  --ink-3: #171a2e;        /* borduri, separatoare */
+  --paper: #f3f1ea;        /* textul principal (alb cald, mai odihnitor decât #fff) */
+  --muted: #a3a6bd;        /* text secundar — contrast 7.6:1 pe --ink (AA ✔) */
+  --volt: #d4ff3a;         /* accent principal */
+  --violet: #a78bff;
+  --coral: #ff6b4a;
+  --cyan: #3ad7ff;
+  --cat: var(--volt);      /* culoarea categoriei curente (se suprascrie local) */
+
+  --font-display: 'Unbounded Variable', 'Arial Black', system-ui, sans-serif;
+  --font-body: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Code', monospace;
+
+  /* tipografie fluidă: clamp(minim, preferat, maxim) — crește lin cu ecranul */
+  --step--1: clamp(0.83rem, 0.8rem + 0.15vw, 0.92rem);
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --step-1: clamp(1.2rem, 1.1rem + 0.5vw, 1.5rem);
+  --step-2: clamp(1.5rem, 1.25rem + 1.1vw, 2.25rem);
+  --step-3: clamp(2rem, 1.5rem + 2.4vw, 3.6rem);
+  --step-4: clamp(2.6rem, 1.6rem + 5vw, 6.5rem);
+  --step-5: clamp(3.2rem, 1.2rem + 10vw, 13rem);
+
+  --gutter: clamp(1rem, 0.6rem + 2vw, 2.5rem);
+  --radius: 1.25rem;
+  --max: 76rem;
+  --measure: 44rem;        /* lățimea ideală a unui paragraf (~70 caractere) */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  color-scheme: dark;
+}
+
+/* ---------- 2. Reset minimal ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+body {
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.65;
+  min-height: 100dvh;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+img, svg, video, canvas { display: block; max-width: 100%; height: auto; }
+input, button, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+::selection { background: var(--volt); color: var(--ink); }
+
+/* Focus vizibil pentru tastatură — accesibilitate (WCAG 2.4.7) */
+:focus-visible {
+  outline: 3px solid var(--volt);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Tranziție între pagini (View Transitions API, nativ în browser) */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: 260ms var(--ease-out) both vt-out; }
+::view-transition-new(root) { animation: 420ms var(--ease-out) both vt-in; }
+@keyframes vt-out { to { opacity: 0; transform: scale(0.985); } }
+@keyframes vt-in { from { opacity: 0; transform: scale(1.015); } }
+
+/* ---------- 3. Tipografie ---------- */
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+p { text-wrap: pretty; }
+code, pre, kbd { font-family: var(--font-mono); }
+
+.display {
+  font-family: var(--font-display);
+  font-size: var(--step-5);
+  font-weight: 800;
+  line-height: 0.86;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---------- 4. Utilitare ---------- */
+.wrap { width: min(100% - 2 * var(--gutter), var(--max)); margin-inline: auto; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip-link {
+  position: fixed; left: 1rem; top: -4rem; z-index: 100;
+  background: var(--volt); color: var(--ink); padding: 0.75rem 1rem;
+  border-radius: 0.5rem; font-weight: 700; text-decoration: none;
+  transition: top 0.2s;
+}
+.skip-link:focus { top: 1rem; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 0.6em;
+  color: var(--cat);
+  font: 600 var(--step--1) var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase;
+  text-decoration: none; white-space: nowrap;
+}
+/* pătratul de culoare = „semnătura” categoriei, ca pe o hartă de metrou */
+.chip::before { content: ''; flex: none; width: 0.6em; height: 0.6em; background: currentColor; }
+a.chip:hover { text-decoration: underline; text-underline-offset: 0.3em; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.6em;
+  padding: 0.95em 1.6em; border-radius: 99px; border: 0;
+  background: var(--volt); color: var(--ink);
+  font-weight: 800; text-decoration: none; letter-spacing: 0.01em;
+  transition: transform 0.3s var(--ease-out), box-shadow 0.3s;
+}
+.btn:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -10px color-mix(in oklab, var(--volt) 60%, transparent); }
+.btn--ghost { background: transparent; color: var(--paper); border: 1px solid var(--ink-3); }
+.btn--ghost:hover { border-color: var(--paper); box-shadow: none; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* grăunte de film peste tot site-ul — dă textură fundalului închis */
+.grain {
+  position: fixed; inset: -50%; z-index: 60; pointer-events: none; opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- 5. Proză (conținutul articolelor din Markdown) ---------- */
+.prose { max-width: var(--measure); }
+.prose > * + * { margin-top: 1.15em; }
+.prose h2 {
+  font-size: var(--step-3); margin-top: 2.2em; padding-top: 0.2em;
+  scroll-margin-top: 6rem;
+}
+.prose h3 { font-size: var(--step-2); margin-top: 1.8em; scroll-margin-top: 6rem; }
+.prose h2 + *, .prose h3 + * { margin-top: 0.8em; }
+.prose a {
+  color: var(--cat); text-decoration-thickness: 1px; text-underline-offset: 0.2em;
+}
+.prose a:hover { text-decoration-thickness: 2px; }
+.prose strong { color: #fff; font-weight: 800; }
+.prose ul, .prose ol { padding-left: 1.3em; }
+.prose li + li { margin-top: 0.45em; }
+.prose li::marker { color: var(--cat); font-weight: 700; }
+.prose :not(pre) > code {
+  background: var(--ink-2); border: 1px solid var(--ink-3);
+  padding: 0.1em 0.4em; border-radius: 0.35em; font-size: 0.88em;
+  color: color-mix(in oklab, var(--cat) 70%, white);
+}
+.prose blockquote {
+  border-left: 3px solid var(--cat);
+  background: linear-gradient(90deg, color-mix(in oklab, var(--cat) 10%, transparent), transparent 80%);
+  padding: 1em 1.3em; border-radius: 0 var(--radius) var(--radius) 0;
+}
+.prose blockquote > * + * { margin-top: 0.6em; }
+.prose pre {
+  position: relative;
+  padding: 1.3em 1.4em; border-radius: var(--radius);
+  border: 1px solid var(--ink-3);
+  font-size: 0.86rem; line-height: 1.7;
+  overflow-x: auto; tab-size: 4;
+}
+.prose table {
+  width: 100%; border-collapse: collapse; font-size: 0.95em;
+  display: block; overflow-x: auto;
+}
+.prose th, .prose td { padding: 0.7em 0.9em; text-align: left; border-bottom: 1px solid var(--ink-3); vertical-align: top; }
+.prose th { font-family: var(--font-mono); font-size: var(--step--1); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.prose tbody tr:hover { background: var(--ink-2); }
+
+/* ---------- 6. Stări inițiale pentru animații ----------
+   Ascundem elementele DOAR dacă JavaScript rulează și utilizatorul acceptă mișcare
+   (clasa .motion e pusă de un script mic din <head>). Fără JS sau cu
+   „reduce motion”, totul e vizibil imediat — conținutul nu depinde de animații. */
+.motion [data-reveal] { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- 7. Laboratoare interactive (componente Svelte) ---------- */
+.lab {
+  border-radius: 1.25rem; border: 1px solid var(--ink-3); border-top: 3px solid var(--cat);
+  background: var(--ink-2);
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  display: grid; gap: 1.5rem;
+}
+.lab__row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
+.lab label { display: grid; gap: 0.35rem; font: 600 var(--step--1) var(--font-mono); color: var(--muted); }
+.lab input, .lab select, .lab textarea {
+  background: var(--ink); border: 1px solid var(--ink-3); border-radius: 0.8rem;
+  padding: 0.7rem 0.9rem; color: var(--paper); font-family: var(--font-mono); font-size: 1rem;
+  min-width: 0;
+}
+.lab input:focus, .lab select:focus, .lab textarea:focus { border-color: var(--cat); outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--cat) 25%, transparent); }
+.lab textarea { min-height: 8rem; resize: vertical; width: 100%; }
+.lab__btns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.lab__btn {
+  padding: 0.7rem 1.1rem; border-radius: 99px; border: 1px solid var(--ink-3);
+  background: var(--ink); font-weight: 700; font-size: 0.95rem;
+  transition: border-color 0.2s, background 0.2s, color 0.2s, transform 0.3s var(--ease-out);
+}
+.lab__btn:hover { border-color: var(--cat); transform: translateY(-2px); }
+.lab__btn[aria-pressed='true'], .lab__btn--primary { background: var(--cat); color: var(--ink); border-color: var(--cat); }
+.lab__out {
+  border-radius: 1.2rem; background: var(--ink); border: 1px solid var(--ink-3);
+  padding: 1.2rem 1.3rem; min-height: 4rem;
+}
+.lab__out .big { font: 800 var(--step-3)/1.1 var(--font-display); color: var(--cat); word-break: break-all; }
+.lab__out .muted { color: var(--muted); font-size: 0.95rem; }
+.lab__code {
+  font: 0.86rem/1.7 var(--font-mono); white-space: pre; overflow-x: auto;
+  background: #0b0d1a; border: 1px solid var(--ink-3); border-radius: 1rem; padding: 1rem 1.2rem;
+}
+.lab__steps { list-style: none; padding: 0; display: grid; gap: 0.35rem; font: 0.92rem var(--font-mono); }
+.lab__steps li { display: flex; gap: 0.8rem; padding: 0.45rem 0.7rem; border-radius: 0.6rem; background: var(--ink-2); animation: lab-in 0.5s var(--ease-out) both; }
+.lab__steps li b { color: var(--cat); min-width: 1.6rem; }
+.lab__chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.lab__chips span { font: 700 0.95rem var(--font-mono); padding: 0.35rem 0.7rem; border-radius: 0.6rem; background: color-mix(in oklab, var(--cat) 16%, var(--ink)); animation: lab-pop 0.45s var(--ease-out) both; }
+.lab__grid2 { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+.lab__h { font: 700 var(--step-1) var(--font-display); }
+@keyframes lab-in { from { opacity: 0; transform: translateX(-14px); } }
+@keyframes lab-pop { from { opacity: 0; transform: scale(0.6) rotate(-8deg); } }

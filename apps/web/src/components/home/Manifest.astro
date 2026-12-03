@@ -1,0 +1,71 @@
+---
+interface Props { articles: number; labs: number }
+const { articles, labs } = Astro.props;
+const stats = [
+  { n: articles, label: 'tutoriale' },
+  { n: 4, label: 'categorii' },
+  { n: labs, label: 'laboratoare interactive' },
+  { n: 100, label: '% gratuit, fără reclame' },
+];
+---
+
+<section class="mf" aria-labelledby="mf-title">
+  <div class="wrap">
+    <p class="eyebrow mf__eyebrow">De ce există site-ul</p>
+    <h2 id="mf-title" class="mf__text" data-split>
+      Am creat această pagină ca să le arăt și celorlalți ce am învățat din propria experiență.
+      Unele lucruri de care aveam nevoie nu le găseam nicăieri pe internet, așa că le-am scris eu,
+      pas cu pas, pentru oricine vrea să învețe.
+    </h2>
+
+    <dl class="mf__stats">
+      {stats.map((s) => (
+        <div>
+          <dt>{s.label}</dt>
+          <dd data-count={s.n}>{s.n}</dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+</section>
+
+<style>
+  .mf {
+    background: var(--volt); color: var(--ink);
+    padding-block: clamp(5rem, 14vw, 12rem) clamp(4rem, 10vw, 8rem);
+    border-radius: 0 0 clamp(2rem, 6vw, 5rem) clamp(2rem, 6vw, 5rem);
+    position: relative; z-index: 1;
+  }
+  .mf__eyebrow { color: color-mix(in oklab, var(--ink) 70%, transparent); }
+  .mf__text {
+    margin-top: 1.5rem;
+    font-size: clamp(1.7rem, 1rem + 3.2vw, 4.4rem); font-weight: 700;
+    line-height: 1.08; letter-spacing: -0.03em; text-transform: none;
+  }
+  .mf__stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 1px; margin-top: clamp(3rem, 8vw, 6rem);
+    background: color-mix(in oklab, var(--ink) 25%, transparent);
+    border-block: 1px solid color-mix(in oklab, var(--ink) 25%, transparent);
+  }
+  .mf__stats > div { background: var(--volt); padding: 1.5rem 1rem 1.5rem 0; display: flex; flex-direction: column-reverse; }
+  .mf__stats dd { font: 800 clamp(2.6rem, 1.5rem + 4vw, 5.5rem)/1 var(--font-display); letter-spacing: -0.04em; }
+  .mf__stats dt { font: 600 0.8rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.12em; margin-top: 0.5rem; }
+</style>
+
+<script>
+  import { gsap, onMotion } from '@/scripts/motion';
+  // numerele „numără” de la 0 când intră în ecran
+  onMotion(() => {
+    document.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
+      const end = Number(el.dataset.count);
+      const start = 0;
+      const obj = { v: start };
+      gsap.to(obj, {
+        v: end, duration: 1.8, ease: 'expo.out',
+        scrollTrigger: { trigger: el, start: 'top 90%', once: true },
+        onUpdate: () => { el.textContent = String(Math.round(obj.v)); },
+      });
+    });
+  });
+</script>

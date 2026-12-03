@@ -1,0 +1,51 @@
+---
+import Base from '@/layouts/Base.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import { getByCategory } from '@/lib/articles';
+import { CATEGORIES, CATEGORY_KEYS, type CategoryKey } from '@/data/site';
+
+// getStaticPaths spune lui Astro ce pagini să genereze la build: câte una pe categorie
+export function getStaticPaths() {
+  return CATEGORY_KEYS.map((cat) => ({ params: { cat } }));
+}
+
+const key = Astro.params.cat as CategoryKey;
+const cat = CATEGORIES[key];
+const list = (await getByCategory())[key];
+const others = Object.values(CATEGORIES).filter((c) => c.key !== key);
+---
+
+<Base title={cat.title} description={cat.tagline} accent={cat.color}>
+  <header class="ch wrap">
+    <span class="ch__n" aria-hidden="true" data-spin="40">{cat.index}</span>
+    <p class="eyebrow" data-reveal="fade">Categoria {cat.index} · {list.length} articole</p>
+    <h1 class="display" data-reveal="clip">{cat.title}</h1>
+    <p class="ch__tag" data-reveal="up" data-delay="0.15">{cat.tagline}</p>
+  </header>
+
+  <div class="grid wrap">
+    {list.map((a, i) => <ArticleCard article={a} index={i} />)}
+  </div>
+
+  <nav class="other wrap" aria-label="Alte categorii">
+    <p class="eyebrow">Alte categorii</p>
+    <ul>
+      {others.map((c) => (
+        <li><a href={`/categorii/${c.key}`} style={`--cat:${c.color}`}><span>{c.index}</span>{c.title}</a></li>
+      ))}
+    </ul>
+  </nav>
+</Base>
+
+<style>
+  .ch { position: relative; padding-top: clamp(8rem, 16vw, 12rem); padding-bottom: 3rem; }
+  .ch .display { color: var(--cat); font-size: clamp(2.6rem, 1rem + 8vw, 10rem); margin-top: 0.4rem; }
+  .ch__tag { font-size: var(--step-1); color: var(--muted); margin-top: 1rem; max-width: 36rem; }
+  .ch__n { position: absolute; right: 0; top: 4rem; z-index: -1; font: 800 clamp(8rem, 25vw, 22rem)/1 var(--font-display); color: transparent; -webkit-text-stroke: 2px color-mix(in oklab, var(--cat) 45%, transparent); }
+  .grid { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+  .other { margin-top: 6rem; }
+  .other ul { list-style: none; padding: 0; margin-top: 1rem; border-top: 1px solid var(--ink-3); }
+  .other a { display: flex; gap: 1.5rem; align-items: baseline; padding: 1.2rem 0; border-bottom: 1px solid var(--ink-3); text-decoration: none; font: 700 var(--step-2) var(--font-display); text-transform: uppercase; transition: color 0.3s, padding 0.5s var(--ease-out); }
+  .other a:hover { color: var(--cat); padding-left: 1rem; }
+  .other a span { font: 600 var(--step--1) var(--font-mono); color: var(--muted); }
+</style>

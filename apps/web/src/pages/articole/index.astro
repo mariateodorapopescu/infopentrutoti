@@ -1,0 +1,47 @@
+---
+import Base from '@/layouts/Base.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import { getByCategory } from '@/lib/articles';
+import { CATEGORIES } from '@/data/site';
+
+const groups = await getByCategory();
+const total = Object.values(groups).flat().length;
+---
+
+<Base title="Toate articolele" description="Toate tutorialele de pe Info pentru toți, grupate pe categorii.">
+  <header class="ph wrap">
+    <p class="eyebrow" data-reveal="fade">{total} tutoriale</p>
+    <h1 class="display" data-reveal="clip">Articole</h1>
+    <nav class="ph__cats" aria-label="Sari la categorie">
+      {Object.values(CATEGORIES).map((c) => (
+        <a class="chip" style={`--cat:${c.color}`} href={`#${c.key}`}>{c.title}</a>
+      ))}
+    </nav>
+  </header>
+
+  {Object.values(CATEGORIES).map((c) => (
+    <section id={c.key} class="grp wrap" style={`--cat:${c.color}`} aria-labelledby={`h-${c.key}`}>
+      <div class="grp__head">
+        <span class="grp__n" aria-hidden="true" data-parallax="0.15">{c.index}</span>
+        <h2 id={`h-${c.key}`} data-reveal="rotate"><a href={`/categorii/${c.key}`}>{c.title}</a></h2>
+        <p>{c.tagline}</p>
+      </div>
+      <div class="grid">
+        {groups[c.key].map((a, i) => <ArticleCard article={a} index={i} />)}
+      </div>
+    </section>
+  ))}
+</Base>
+
+<style>
+  .ph { padding-top: clamp(8rem, 16vw, 12rem); }
+  .ph h1 { margin-top: 0.5rem; }
+  .ph__cats { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2rem; }
+  .grp { padding-top: clamp(4rem, 8vw, 7rem); scroll-margin-top: 5rem; }
+  .grp__head { position: relative; margin-bottom: 2rem; }
+  .grp__n { position: absolute; right: 0; top: -0.3em; font: 800 clamp(5rem, 14vw, 12rem)/1 var(--font-display); color: transparent; -webkit-text-stroke: 1.5px color-mix(in oklab, var(--cat) 50%, transparent); z-index: -1; }
+  .grp h2 { font-size: var(--step-3); text-transform: uppercase; }
+  .grp h2 a { text-decoration: none; color: var(--cat); }
+  .grp__head p { color: var(--muted); margin-top: 0.5rem; }
+  .grid { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+</style>

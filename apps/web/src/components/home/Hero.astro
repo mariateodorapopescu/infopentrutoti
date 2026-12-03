@@ -1,0 +1,136 @@
+---
+/**
+ * Hero-ul paginii principale.
+ * La scroll, secțiunea rămâne „lipită” (pin) cât timp rulează o cronologie (timeline):
+ *  1. cele trei cuvinte ale titlului se despart și se rotesc;
+ *  2. inelul 3D de cuvinte-cheie se rotește și „trece” pe lângă tine (zoom-in);
+ *  3. un portal circular crește din centru și acoperă ecranul cu mesajul următor.
+ */
+const RING = ['C++', 'BIOS', 'Windows', 'algoritmi', 'fstream', 'USB-C', 'Android', 'iOS', 'pseudocod', 'palindrom', 'Recuva', 'for', 'while', 'cmath'];
+const total = 17;
+---
+
+<section class="hero" data-hero aria-labelledby="hero-title">
+  <div class="hero__stage">
+
+    <div class="ring" aria-hidden="true" data-ring>
+      <div class="ring__spin">
+        {RING.map((w, i) => (
+          <span style={`--a:${(360 / RING.length) * i}deg`}>{w}</span>
+        ))}
+      </div>
+    </div>
+
+    <h1 id="hero-title" class="hero__title">
+      <span class="l l1" data-l1>Info</span>
+      <span class="l l2" data-l2>pentru</span>
+      <span class="l l3" data-l3>toți</span>
+    </h1>
+
+    <p class="hero__sub" data-sub>
+      Tutoriale de TIC și lecții de informatică scrise pe înțelesul tuturor.
+      De la instalarea Windows-ului la primul tău algoritm în C++.
+    </p>
+
+    <div class="hero__cue" data-cue aria-hidden="true">
+      <span>Derulează</span>
+      <i></i>
+    </div>
+
+    <div class="portal" data-portal aria-hidden="true">
+      <p><b>{total}</b> tutoriale.<br /><b>4</b> categorii.<br />Gratis, fără cont.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero { position: relative; }
+  .hero__stage {
+    position: relative; height: 100svh; min-height: 36rem;
+    display: grid; place-items: center; align-content: center; gap: 2rem;
+    overflow: hidden; perspective: 1200px; text-align: center;
+    padding-inline: var(--gutter);
+  }
+
+  .ring { position: absolute; inset: 0 0 22% 0; display: grid; place-items: center; transform-style: preserve-3d; pointer-events: none; }
+  .ring__spin {
+    position: relative; width: 1px; height: 1px; transform-style: preserve-3d;
+    transform: rotateX(-14deg);
+    animation: ring 38s linear infinite;
+  }
+  @keyframes ring { to { transform: rotateX(-14deg) rotateY(-360deg); } }
+  .ring span {
+    position: absolute; left: 0; top: 0; translate: -50% -50%;
+    transform: rotateY(var(--a)) translateZ(min(46vw, 34rem));
+    font: 600 clamp(0.8rem, 0.6rem + 0.8vw, 1.3rem) var(--font-mono);
+    color: color-mix(in oklab, var(--muted) 45%, transparent); white-space: nowrap; backface-visibility: hidden;
+
+  }
+
+  /* pe ecrane mici și fără animații, inelul stă peste subtitlu: îl estompăm ca să nu încurce lectura */
+  @media (max-width: 899px) { .ring { opacity: 0.35; } }
+  :global(html:not(.motion)) .ring { opacity: 0.3; }
+
+  .hero__title {
+    position: relative; z-index: 2;
+    display: grid; justify-items: center;
+    font-size: clamp(3.4rem, 1rem + 13vw, 15rem); font-weight: 800;
+    line-height: 0.82; letter-spacing: -0.05em; text-transform: uppercase;
+  }
+  .l { display: block; will-change: transform; }
+  .l2 { font-size: 0.42em; letter-spacing: 0.02em; color: var(--volt); font-family: var(--font-mono); font-weight: 700; padding-block: 0.15em; }
+  .l3 { color: var(--paper); }
+
+  .hero__sub { position: relative; z-index: 2; margin-top: 1rem; max-width: 34rem; color: var(--muted); font-size: var(--step-1); line-height: 1.45; }
+
+  .hero__cue { position: absolute; bottom: 2rem; left: 50%; translate: -50% 0; display: grid; justify-items: center; gap: 0.6rem; font: 600 0.72rem var(--font-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+  .hero__cue i { width: 1px; height: 3rem; background: linear-gradient(var(--paper), transparent); animation: cue 1.8s var(--ease-out) infinite; transform-origin: top; }
+  @keyframes cue { 0% { transform: scaleY(0); } 60% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+
+  .portal {
+    position: absolute; inset: 0; z-index: 5;
+    display: none; place-items: center;
+    background: var(--volt); color: var(--ink);
+    clip-path: circle(0% at 50% 50%);
+  }
+  :global(.motion) .portal { display: grid; }
+  .portal p { font: 800 clamp(2.2rem, 1rem + 6vw, 7rem)/0.95 var(--font-display); text-transform: uppercase; letter-spacing: -0.04em; text-align: center; }
+  .portal b { font-weight: 800; }
+</style>
+
+<script>
+  import { gsap, onMotion } from '@/scripts/motion';
+
+  onMotion(() => {
+    const root = document.querySelector<HTMLElement>('[data-hero]');
+    if (!root) return;
+    const stage = root.querySelector('.hero__stage')!;
+    const q = (s: string) => root.querySelector<HTMLElement>(s)!;
+
+    // intrare: cuvintele urcă din „podea”, cu o mică rotație
+    gsap.from([q('[data-l1]'), q('[data-l2]'), q('[data-l3]')], {
+      yPercent: 110, rotate: 7, opacity: 0, duration: 1.4, ease: 'expo.out', stagger: 0.12, delay: 0.15,
+    });
+    gsap.from(q('[data-sub]'), { y: 30, opacity: 0, duration: 1.2, ease: 'expo.out', delay: 0.6 });
+
+    // cronologia legată de scroll; „pin” ține secțiunea fixă pe ecran cât rulează
+    const tl = gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: root, start: 'top top', end: '+=160%', pin: stage, scrub: 0.8, anticipatePin: 1 },
+    });
+    tl.to(q('[data-cue]'), { opacity: 0, duration: 0.1 }, 0)
+      .to(q('[data-sub]'), { y: -60, opacity: 0, duration: 0.3 }, 0)
+      .to(q('[data-l1]'), { xPercent: -70, rotate: -12, duration: 0.6 }, 0)
+      .to(q('[data-l3]'), { xPercent: 70, rotate: 12, duration: 0.6 }, 0)
+      .to(q('[data-l2]'), { scale: 2.4, opacity: 0, duration: 0.5 }, 0.05)
+      .to([q('[data-l1]'), q('[data-l3]')], { opacity: 0, duration: 0.25 }, 0.4)
+      // inelul trece pe lângă cameră: rotire + zoom-in
+      .to(q('[data-ring]'), { scale: 3.2, rotateX: 60, opacity: 0, duration: 0.7 }, 0)
+      // portalul se deschide din centru și umple ecranul
+      .fromTo(q('[data-portal]'),
+        // ambele capete scrise explicit: browserul poate citi „circle(0%)” fără centru, iar GSAP ar interpola greșit
+        { clipPath: 'circle(0% at 50% 50%)' },
+        { clipPath: 'circle(75% at 50% 50%)', duration: 0.55, ease: 'power2.in' }, 0.4)
+      .from(q('[data-portal] p'), { scale: 0.55, rotate: -6, duration: 0.55 }, 0.45);
+  });
+</script>

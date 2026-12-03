@@ -1,0 +1,35 @@
+---
+import Base from '@/layouts/Base.astro';
+import ContactForm from '@/components/widgets/ContactForm.svelte';
+import { SITE } from '@/data/site';
+---
+
+<Base title="Contact" description="Ai o întrebare din IT sau o sugestie pentru site? Scrie-mi.">
+  <section class="ct wrap">
+    <div class="ct__intro">
+      <p class="eyebrow" data-reveal="fade">Contact</p>
+      <h1 class="display" data-reveal="clip">Hai să<br />vorbim</h1>
+      <p class="ct__lead" data-reveal="up" data-delay="0.1">
+        Ai o întrebare din domeniul IT? Îți răspund cât de repede pot. Și dacă nu ai nicio întrebare,
+        spune-mi părerea ta despre site: sugestiile și criticile sunt binevenite.
+      </p>
+      <ul class="ct__links" data-reveal="up" data-delay="0.2">
+        <li><a href={SITE.github} target="_blank" rel="noopener">GitHub ↗</a></li>
+        <li><a href={SITE.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a></li>
+      </ul>
+    </div>
+    <div class="ct__form" data-reveal="tilt">
+      <ContactForm client:visible />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .ct { display: grid; gap: 3rem; padding-top: clamp(8rem, 16vw, 12rem); align-items: start; }
+  @media (min-width: 960px) { .ct { grid-template-columns: 1fr 1.1fr; } .ct__intro { position: sticky; top: 7rem; } }
+  .ct h1 { font-size: clamp(3rem, 1rem + 8vw, 8rem); margin-top: 0.5rem; }
+  .ct__lead { color: var(--muted); font-size: var(--step-1); margin-top: 1.5rem; max-width: 30rem; line-height: 1.5; }
+  .ct__links { list-style: none; padding: 0; display: flex; gap: 1.5rem; margin-top: 2rem; }
+  .ct__links a { font-weight: 800; text-decoration: none; border-bottom: 2px solid var(--volt); padding-bottom: 0.2rem; }
+  .ct__form { padding: clamp(1.5rem, 4vw, 3rem); border-radius: 2rem; border: 1px solid var(--ink-3); background: var(--ink-2); }
+</style>

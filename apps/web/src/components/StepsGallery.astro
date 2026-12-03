@@ -1,0 +1,100 @@
+---
+/**
+ * Galeria pas cu pas (ex: instalarea Windows 10).
+ * Desktop + animații: secțiunea se fixează, iar scroll-ul vertical derulează pașii pe orizontală;
+ * fiecare captură se rotește în 3D și se mărește când ajunge în centru, iar contorul „03 / 17” se actualizează.
+ * Fără animații sau pe mobil: un carusel nativ cu scroll-snap (funcționează și cu degetul, și cu tastatura).
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props { steps: { title: string; text: string; image: ImageMetadata }[]; title: string }
+const { steps, title } = Astro.props;
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<section class="sg" data-sg aria-labelledby="sg-title">
+  <div class="sg__pin">
+    <div class="sg__head wrap">
+      <div>
+        <p class="eyebrow">Galerie foto</p>
+        <h2 id="sg-title">Pas cu pas</h2>
+      </div>
+      <p class="sg__count" aria-hidden="true"><span data-sg-now>01</span> / {pad(steps.length)}</p>
+    </div>
+
+    <ol class="sg__track" data-sg-track tabindex="0" aria-label={`${steps.length} pași pentru ${title}`}>
+      {steps.map((s, i) => (
+        <li class="step" data-step>
+          <figure>
+            <div class="step__img">
+              <Image src={s.image} alt={`Pasul ${i + 1}: ${s.title}`} widths={[480, 800, 1100]} sizes="(min-width: 900px) 52vw, 86vw" loading="lazy" />
+            </div>
+            <figcaption>
+              <span class="step__n">{pad(i + 1)}</span>
+              <strong>{s.title}</strong>
+              <span class="step__t">{s.text}</span>
+            </figcaption>
+          </figure>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .sg { margin-top: 6rem; }
+  .sg__head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; }
+  .sg__head h2 { font-size: var(--step-4); text-transform: uppercase; }
+  .sg__count { font: 700 var(--step-2) var(--font-mono); color: var(--muted); }
+  .sg__count span { color: var(--cat); }
+
+  .sg__track {
+    list-style: none; margin-top: 2.5rem;
+    display: flex; gap: 1.5rem; overflow-x: auto; scroll-snap-type: x mandatory;
+    padding: 1rem var(--gutter) 2rem; scrollbar-width: thin;
+  }
+  .step { flex: none; width: min(86vw, 52rem); scroll-snap-align: center; perspective: 1200px; }
+  .step figure { display: grid; gap: 1.1rem; }
+  .step__img { overflow: hidden; border-radius: 1.25rem; border: 1px solid var(--ink-3); background: var(--ink-2); aspect-ratio: 16 / 9; }
+  .step__img :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  figcaption { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 1rem; align-items: baseline; }
+  .step__n { grid-row: span 2; font: 800 var(--step-3)/1 var(--font-display); color: var(--cat); }
+  figcaption strong { font-family: var(--font-display); font-size: var(--step-1); }
+  .step__t { color: var(--muted); }
+
+  @media (min-width: 900px) {
+    :global(.motion) .sg__pin { height: 100svh; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+    :global(.motion) .sg__track { overflow: visible; scroll-snap-type: none; width: max-content; padding-inline: 24vw; }
+    :global(.motion) .step { width: 52vw; }
+  }
+</style>
+
+<script>
+  import { gsap, onMotion } from '@/scripts/motion';
+
+  onMotion(({ isDesktop }) => {
+    const root = document.querySelector<HTMLElement>('[data-sg]');
+    if (!root || !isDesktop) return;
+    const track = root.querySelector<HTMLElement>('[data-sg-track]')!;
+    const steps = gsap.utils.toArray<HTMLElement>('[data-step] figure', root);
+    const now = root.querySelector<HTMLElement>('[data-sg-now]')!;
+    const distance = () => track.scrollWidth - window.innerWidth;
+
+    const move = gsap.to(track, {
+      x: () => -distance(), ease: 'none',
+      scrollTrigger: {
+        trigger: root.querySelector('.sg__pin'), start: 'top top', end: () => `+=${distance()}`,
+        pin: true, scrub: 0.7, invalidateOnRefresh: true, anticipatePin: 1,
+        onUpdate: (self) => { now.textContent = String(Math.min(steps.length, Math.floor(self.progress * steps.length) + 1)).padStart(2, '0'); },
+      },
+    });
+
+    steps.forEach((fig) => {
+      // capturile vin rotite din dreapta, se îndreaptă în centru și pleacă rotite spre stânga
+      gsap.timeline({ scrollTrigger: { trigger: fig, containerAnimation: move, start: 'left right', end: 'right left', scrub: true } })
+        .fromTo(fig, { rotateY: -32, scale: 0.78, opacity: 0.35 }, { rotateY: 0, scale: 1, opacity: 1, ease: 'power1.out', duration: 1 })
+        .to(fig, { rotateY: 32, scale: 0.78, opacity: 0.35, ease: 'power1.in', duration: 1 });
+    });
+  });
+</script>

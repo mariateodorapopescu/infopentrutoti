@@ -1,0 +1,22 @@
+# Redirect-uri 301 de la paginile vechi (v5) la cele noi, ca link-urile vechi să meargă în continuare
+/algcfr.html  /articole/algoritm-cifre  301
+/andrvsios.html  /articole/android-vs-ios  301
+/cydia.html  /articole/cydia-si-jailbreak  301
+/echivalenta.html  /articole/echivalenta-structurilor  301
+/fis.html  /articole/fisiere-cpp  301
+/fctii.html  /articole/functii-matematice-cpp  301
+/logon.html  /articole/imagine-log-on  301
+/win.html  /articole/instalare-windows-10  301
+/winseven.html  /articole/instalare-windows-7  301
+/instrrep.html  /articole/instructiuni-repetitive  301
+/algo.html  /articole/notiuni-algoritm  301
+/detprimn.html  /articole/primele-n-valori  301
+/progrmandfeatures.html  /articole/programe-si-functionalitati  301
+/recuva.html  /articole/recuperare-date  301
+/reprez.html  /articole/reprezentarea-algoritmilor  301
+/ext.html  /articole/schimbare-extensii  301
+/usb.html  /articole/usb-3-1  301
+/hom.html  /  301
+/index1.html  /  301
+/despr.html  /despre  301
+/contac.html  /contact  301

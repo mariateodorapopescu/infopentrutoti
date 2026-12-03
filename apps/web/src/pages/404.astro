@@ -1,0 +1,23 @@
+---
+import Base from '@/layouts/Base.astro';
+---
+
+<Base title="Pagina nu există">
+  <section class="nf wrap">
+    <p class="nf__code" aria-hidden="true" data-spin="30">404</p>
+    <h1>Pagina asta s-a pierdut<br />într-o buclă infinită.</h1>
+    <p>Poate a fost mutată în noua versiune a site-ului. Caută articolul sau începe de la prima pagină.</p>
+    <div class="nf__btns">
+      <a class="btn" href="/">Acasă</a>
+      <button class="btn btn--ghost" type="button" data-open-search>Caută un articol</button>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf { min-height: 90svh; display: grid; place-content: center; text-align: center; gap: 1.5rem; padding-top: 6rem; }
+  .nf__code { font: 800 clamp(6rem, 30vw, 22rem)/0.8 var(--font-display); color: transparent; -webkit-text-stroke: 2px var(--volt); }
+  .nf h1 { font-size: var(--step-3); }
+  .nf p { color: var(--muted); }
+  .nf__btns { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+</style>

@@ -1,0 +1,56 @@
+---
+/**
+ * Două benzi de cuvinte care curg în direcții opuse, înclinate.
+ * Viteza crește cu cât derulezi mai repede, iar direcția se inversează când urci.
+ */
+interface Props { words: string[] }
+const { words } = Astro.props;
+const row = [...words, ...words];
+---
+
+<section class="mq" data-mq aria-hidden="true">
+  <div class="mq__band mq__band--a"><div class="mq__row" data-row="1">{row.map((w) => <span>{w}<b>✦</b></span>)}</div></div>
+  <div class="mq__band mq__band--b"><div class="mq__row" data-row="-1">{row.map((w) => <span>{w}<b>✦</b></span>)}</div></div>
+</section>
+
+<style>
+  .mq { padding-block: clamp(4rem, 10vw, 8rem); overflow: hidden; display: grid; }
+  .mq__band { padding-block: 1.1rem; }
+  .mq__band--a { background: var(--paper); color: var(--ink); rotate: -3deg; scale: 1.05; }
+  .mq__band--b { background: var(--violet); color: var(--ink); rotate: 2deg; scale: 1.05; margin-top: -0.5rem; }
+  .mq__row { display: flex; width: max-content; white-space: nowrap; }
+  .mq__row span { font: 800 clamp(1.6rem, 1rem + 3vw, 3.6rem)/1 var(--font-display); text-transform: uppercase; letter-spacing: -0.02em; padding-inline: 0.5em; display: inline-flex; gap: 1em; align-items: center; }
+  .mq__row b { font-size: 0.6em; }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger, onMotion } from '@/scripts/motion';
+
+  onMotion(() => {
+    const rows = gsap.utils.toArray<HTMLElement>('[data-mq] [data-row]');
+    // conținutul e dublat, deci mutarea cu -50% face o buclă perfectă, fără „salt”
+    const tweens = rows.map((r) =>
+      Number(r.dataset.row) > 0
+        ? gsap.fromTo(r, { xPercent: 0 }, { xPercent: -50, duration: 30, ease: 'none', repeat: -1 })
+        : gsap.fromTo(r, { xPercent: -50 }, { xPercent: 0, duration: 30, ease: 'none', repeat: -1 }),
+    );
+    // pornim „din mijlocul” buclei infinite, ca inversarea direcției să nu se lovească de început
+    tweens.forEach((t) => t.totalTime(30 * 1000));
+    let target = 1;
+    let current = 1;
+    const st = ScrollTrigger.create({
+      trigger: '[data-mq]', start: 'top bottom', end: 'bottom top',
+      onUpdate: (self) => {
+        // viteza scroll-ului (px/s) accelerează banda; direcția o inversează
+        target = self.direction * (1 + Math.min(Math.abs(self.getVelocity()) / 250, 8));
+      },
+    });
+    const tick = () => {
+      target += (Math.sign(target) - target) * 0.04; // revine treptat la viteza normală
+      current += (target - current) * 0.12;
+      tweens.forEach((t) => t.timeScale(current));
+    };
+    gsap.ticker.add(tick);
+    return () => { gsap.ticker.remove(tick); st.kill(); };
+  });
+</script>

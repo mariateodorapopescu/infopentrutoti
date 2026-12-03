@@ -1,0 +1,96 @@
+---
+/**
+ * Căutare full-text cu Pagefind.
+ * Pagefind indexează HTML-ul generat DUPĂ build (vezi scriptul "build" din package.json)
+ * și creează un index static, împărțit în bucăți mici. Căutarea rulează 100% în browser,
+ * fără server și fără bază de date — rapid și gratuit de găzduit.
+ */
+---
+
+<dialog class="sd" data-search aria-labelledby="sd-title">
+  <form method="dialog" class="sd__box" role="search">
+    <h2 id="sd-title" class="sr-only">Caută în articole</h2>
+    <div class="sd__field">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <label for="sd-q" class="sr-only">Termen de căutare</label>
+      <input id="sd-q" type="search" placeholder="Caută: BIOS, palindrom, fstream…" autocomplete="off" data-q />
+      <button value="close" class="sd__esc" aria-label="Închide căutarea">Esc</button>
+    </div>
+    <p class="sd__status" role="status" aria-live="polite" data-status>Scrie cel puțin 2 litere.</p>
+    <ol class="sd__results" data-results></ol>
+  </form>
+</dialog>
+
+<style>
+  .sd { width: min(100% - 2rem, 42rem); margin: 10vh auto auto; padding: 0; border: 1px solid var(--ink-3); border-radius: 1.5rem; background: var(--ink-2); color: var(--paper); }
+  .sd::backdrop { background: rgb(4 5 10 / 0.82); }
+  .sd[open] { animation: sd-in 0.45s var(--ease-out); }
+  @keyframes sd-in { from { opacity: 0; transform: translateY(24px) scale(0.97); } }
+  .sd__field { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1.2rem; border-bottom: 1px solid var(--ink-3); }
+  .sd__field input { flex: 1; background: none; border: 0; font-size: 1.15rem; outline: none; min-width: 0; }
+  .sd__esc { font: 600 0.75rem var(--font-mono); padding: 0.3rem 0.55rem; border-radius: 0.4rem; border: 1px solid var(--ink-3); background: var(--ink); color: var(--muted); }
+  .sd__status { padding: 0.8rem 1.2rem 0; font-size: var(--step--1); color: var(--muted); }
+  .sd__results { list-style: none; padding: 0.6rem; max-height: 60vh; overflow: auto; }
+  .sd__results :global(a) { display: block; padding: 0.85rem 0.9rem; border-radius: 0.9rem; text-decoration: none; }
+  .sd__results :global(a:hover), .sd__results :global(a:focus-visible) { background: var(--ink-3); }
+  .sd__results :global(strong) { display: block; font-family: var(--font-display); font-size: 1rem; }
+  .sd__results :global(span) { display: block; font-size: 0.9rem; color: var(--muted); margin-top: 0.2rem; }
+  .sd__results :global(mark) { background: none; color: var(--volt); font-weight: 700; }
+</style>
+
+<script>
+  type PagefindResult = { data: () => Promise<{ url: string; excerpt: string; meta: { title?: string } }> };
+  type Pagefind = { search: (q: string) => Promise<{ results: PagefindResult[] }>; init?: () => Promise<void> };
+
+  const dlg = document.querySelector<HTMLDialogElement>('[data-search]')!;
+  const input = dlg.querySelector<HTMLInputElement>('[data-q]')!;
+  const list = dlg.querySelector<HTMLOListElement>('[data-results]')!;
+  const status = dlg.querySelector<HTMLElement>('[data-status]')!;
+  let pf: Pagefind | null = null;
+
+  async function load(): Promise<Pagefind | null> {
+    if (pf) return pf;
+    try {
+      // fișierul există doar după `npm run build` (îl generează Pagefind)
+      const url = '/pagefind/pagefind.js';
+      pf = (await import(/* @vite-ignore */ url)) as Pagefind;
+      await pf.init?.();
+    } catch {
+      status.textContent = 'Indexul de căutare apare după „npm run build” (în modul dev nu există).';
+    }
+    return pf;
+  }
+
+  const open = () => { dlg.showModal(); input.focus(); load(); };
+  document.querySelectorAll('[data-open-search]').forEach((b) => b.addEventListener('click', open));
+  addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); }
+  });
+
+  let timer: number | undefined;
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = window.setTimeout(async () => {
+      const q = input.value.trim();
+      list.replaceChildren();
+      if (q.length < 2) { status.textContent = 'Scrie cel puțin 2 litere.'; return; }
+      const engine = await load();
+      if (!engine) return;
+      const { results } = await engine.search(q);
+      const data = await Promise.all(results.slice(0, 8).map((r) => r.data()));
+      status.textContent = data.length ? `${results.length} rezultate pentru „${q}”` : `Niciun rezultat pentru „${q}”.`;
+      for (const d of data) {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = d.url.replace(/\.html$/, '');
+        const t = document.createElement('strong');
+        t.textContent = d.meta.title ?? d.url;
+        const ex = document.createElement('span');
+        ex.innerHTML = d.excerpt; // Pagefind returnează doar text + <mark>, generat din propriul nostru conținut
+        a.append(t, ex);
+        li.append(a);
+        list.append(li);
+      }
+    }, 160);
+  });
+</script>

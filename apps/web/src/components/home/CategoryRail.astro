@@ -1,0 +1,132 @@
+---
+/**
+ * Cele 4 categorii, ca panouri uriașe.
+ * Pe desktop: secțiunea se „lipește” și scroll-ul vertical devine mișcare orizontală
+ * (panourile trec prin fața ta, cu o ușoară rotație 3D). Pe mobil: listă verticală normală.
+ */
+import { CATEGORIES } from '@/data/site';
+import { getByCategory, urlOf } from '@/lib/articles';
+
+const groups = await getByCategory();
+const cats = Object.values(CATEGORIES);
+---
+
+<section class="rail" data-rail aria-labelledby="rail-title">
+  <div class="rail__head wrap">
+    <p class="eyebrow">Explorează</p>
+    <h2 id="rail-title">Alege de unde<br />începi</h2>
+  </div>
+
+  <div class="rail__viewport">
+    <ol class="rail__track" data-track>
+      {cats.map((c) => (
+        <li class="panel" style={`--cat:${c.color}`} data-panel>
+          <div class="panel__in">
+            <span class="panel__n" aria-hidden="true">{c.index}</span>
+            <div class="panel__body">
+              <h3><a href={`/categorii/${c.key}`}>{c.title}</a></h3>
+              <p class="panel__tag">{c.tagline}</p>
+              <ul>
+                {groups[c.key].map((a) => (
+                  <li><a href={urlOf(a)}><span>{a.data.title}</span><i aria-hidden="true">→</i></a></li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .rail { padding-top: clamp(5rem, 10vw, 9rem); }
+  .rail__head h2 { font-size: var(--step-4); text-transform: uppercase; margin-top: 0.8rem; }
+  .rail__viewport { overflow: hidden; padding-block: 3rem; }
+  .rail__track {
+    list-style: none; padding: 0 var(--gutter);
+    display: grid; gap: 1.25rem;
+  }
+  .panel { perspective: 1400px; }
+  .panel__in {
+    position: relative; overflow: hidden;
+    min-height: 32rem; padding: clamp(1.5rem, 3vw, 3rem);
+    border-radius: 2rem; border: 1px solid var(--ink-3);
+    background: var(--ink-2);
+    display: flex; flex-direction: column; justify-content: flex-end;
+    transform-style: preserve-3d; will-change: transform;
+  }
+  .panel__n {
+    position: absolute; top: -0.12em; right: 0.05em;
+    font: 800 clamp(8rem, 22vw, 20rem)/1 var(--font-display); letter-spacing: -0.06em;
+    color: transparent; -webkit-text-stroke: 2px color-mix(in oklab, var(--cat) 70%, transparent);
+  }
+  .panel h3 { font-size: var(--step-3); text-transform: uppercase; margin-top: 0.5rem; }
+  .panel h3 a { text-decoration: none; color: var(--cat); }
+  .panel h3 a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.12em; }
+  .panel__tag { color: var(--muted); margin-top: 0.5rem; }
+  .panel ul { list-style: none; padding: 0; margin-top: 1.5rem; border-top: 1px solid var(--ink-3); }
+  .panel li a {
+    display: flex; justify-content: space-between; gap: 1rem; align-items: center;
+    padding: 0.8rem 0; border-bottom: 1px solid var(--ink-3);
+    text-decoration: none; font-weight: 600;
+    transition: padding 0.4s var(--ease-out), color 0.2s;
+  }
+  .panel li a:hover { padding-left: 0.6rem; color: var(--cat); }
+  .panel li i { font-style: normal; transition: transform 0.4s var(--ease-out); }
+  .panel li a:hover i { transform: translateX(4px) rotate(-45deg); }
+
+  @media (min-width: 900px) {
+    .rail__track { grid-template-columns: repeat(2, 1fr); }
+    /* scroll orizontal doar când animațiile sunt permise; altfel rămâne grila */
+    :global(.motion) .rail__viewport { height: 100svh; display: flex; align-items: center; padding: 0; }
+    :global(.motion) .rail__track { display: flex; gap: 2.5rem; width: max-content; padding-inline: var(--gutter) 30vw; }
+    :global(.motion) .panel { width: min(44rem, 70vw); flex: none; }
+    :global(.motion) .panel__in { height: min(78svh, 46rem); }
+  }
+</style>
+
+<script>
+  import { gsap, onMotion } from '@/scripts/motion';
+
+  onMotion(({ isDesktop }) => {
+    const root = document.querySelector<HTMLElement>('[data-rail]');
+    if (!root) return;
+    const track = root.querySelector<HTMLElement>('[data-track]')!;
+    const panels = gsap.utils.toArray<HTMLElement>('[data-panel] .panel__in', root);
+
+    if (!isDesktop) {
+      panels.forEach((p) =>
+        gsap.from(p, { y: 80, rotateX: -30, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: p, start: 'top 90%', once: true } }),
+      );
+      return;
+    }
+
+    const distance = () => track.scrollWidth - window.innerWidth;
+    // animația principală: pista se mută spre stânga cât timp derulezi în jos
+    const move = gsap.to(track, {
+      x: () => -distance(),
+      ease: 'none',
+      scrollTrigger: {
+        trigger: root.querySelector('.rail__viewport'),
+        start: 'top top',
+        end: () => `+=${distance()}`,
+        pin: true, scrub: 0.6, invalidateOnRefresh: true, anticipatePin: 1,
+      },
+    });
+
+    // fiecare panou se rotește în 3D în funcție de poziția lui pe ecran (containerAnimation)
+    panels.forEach((p) => {
+      gsap.fromTo(p, { rotateY: -18, scale: 0.88 }, {
+        rotateY: 0, scale: 1, ease: 'none',
+        scrollTrigger: { trigger: p, containerAnimation: move, start: 'left right', end: 'center center', scrub: true },
+      });
+      gsap.to(p, {
+        rotateY: 14, scale: 0.92, opacity: 0.5, ease: 'none',
+        scrollTrigger: { trigger: p, containerAnimation: move, start: 'center center', end: 'right left', scrub: true },
+      });
+      const n = p.querySelector('.panel__n');
+      if (n) gsap.fromTo(n, { xPercent: 30 }, { xPercent: -30, ease: 'none', scrollTrigger: { trigger: p, containerAnimation: move, start: 'left right', end: 'right left', scrub: true } });
+    });
+  });
+</script>

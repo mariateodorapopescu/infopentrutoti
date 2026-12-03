@@ -1,0 +1,64 @@
+---
+import type { Article } from '@/lib/articles';
+import { categoryOf, readingMinutes, urlOf } from '@/lib/articles';
+
+interface Props { article: Article; index?: number; size?: 'lg' | 'md' }
+const { article, index = 0, size = 'md' } = Astro.props;
+const cat = categoryOf(article);
+const minutes = readingMinutes(article.body);
+---
+
+<article class={`card card--${size}`} style={`--cat:${cat.color}`} data-reveal="tilt" data-delay={(index % 3) * 0.08} data-tilt>
+  <a href={urlOf(article)} class="card__link" data-pagefind-ignore>
+    <div class="card__top">
+      <span class="chip" title={cat.title}>{cat.short}</span>
+      <span class="card__min">{minutes} min</span>
+    </div>
+    <h3>{article.data.title}</h3>
+    <p class="card__desc">{article.data.description}</p>
+    <span class="card__cta">Citește <i aria-hidden="true">→</i></span>
+  </a>
+</article>
+
+<style>
+  .card { perspective: 900px; }
+  .card__link {
+    position: relative; display: flex; flex-direction: column; gap: 0.7rem; height: 100%;
+    padding: 1.6rem; border-radius: var(--radius); text-decoration: none;
+    background: var(--ink-2);
+    border: 1px solid var(--ink-3); border-top: 3px solid var(--cat);
+    transform: rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg));
+    transition: transform 0.5s var(--ease-out), border-color 0.3s;
+    transform-style: preserve-3d;
+  }
+  .card__link:hover { border-color: color-mix(in oklab, var(--cat) 60%, transparent); }
+  .card__top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+  .card__top .chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card__min { flex: none; white-space: nowrap; font: 600 var(--step--1) var(--font-mono); color: var(--muted); }
+  .card h3 { font-size: var(--step-1); margin-top: 1.6rem; transform: translateZ(30px); }
+  .card--lg h3 { font-size: var(--step-2); }
+  .card__desc { color: var(--muted); font-size: 0.95rem; flex: 1; }
+  .card__cta { font-weight: 800; color: var(--cat); display: inline-flex; gap: 0.4rem; }
+  .card__cta i { font-style: normal; transition: transform 0.4s var(--ease-out); }
+  .card__link:hover .card__cta i { transform: translateX(6px); }
+</style>
+
+<script>
+  // înclinare 3D după poziția mouse-ului (doar pe dispozitive cu mouse și cu mișcarea permisă)
+  const fine = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  if (fine.matches) {
+    document.querySelectorAll<HTMLElement>('[data-tilt] .card__link').forEach((el) => {
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width;
+        const py = (e.clientY - r.top) / r.height;
+        el.style.setProperty('--rx', `${(px - 0.5) * 10}deg`);
+        el.style.setProperty('--ry', `${(0.5 - py) * 10}deg`);
+      });
+      el.addEventListener('pointerleave', () => {
+        el.style.setProperty('--rx', '0deg');
+        el.style.setProperty('--ry', '0deg');
+      });
+    });
+  }
+</script>

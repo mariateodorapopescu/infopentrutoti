@@ -1,0 +1,57 @@
+---
+import { CATEGORIES, NAV, SITE } from '@/data/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="ftr">
+  <div class="wrap">
+    <p class="ftr__big" aria-hidden="true">
+      <span data-reveal="clip">Hai să</span>
+      <span data-reveal="clip" data-delay="0.1">învățăm</span>
+      <span data-reveal="clip" data-delay="0.2" class="ftr__accent">împreună.</span>
+    </p>
+
+    <div class="ftr__grid">
+      <div>
+        <p class="eyebrow">Navigare</p>
+        <ul>{NAV.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+      </div>
+      <div>
+        <p class="eyebrow">Categorii</p>
+        <ul>
+          {Object.values(CATEGORIES).map((c) => (
+            <li><a href={`/categorii/${c.key}`}>{c.title}</a></li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <p class="eyebrow">Social</p>
+        <ul>
+          <li><a href={SITE.github} rel="noopener" target="_blank">GitHub ↗</a></li>
+          <li><a href={SITE.linkedin} rel="noopener" target="_blank">LinkedIn ↗</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ftr__base">
+      <span>© {year} {SITE.author}</span>
+      <a href="#continut" class="ftr__top" data-to-top>Înapoi sus ↑</a>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .ftr { padding-block: clamp(5rem, 12vw, 10rem) 2rem; border-top: 1px solid var(--ink-3); margin-top: 6rem; overflow: hidden; }
+  .ftr__big {
+    font-family: var(--font-display); font-weight: 800; text-transform: uppercase;
+    font-size: clamp(2.6rem, 9vw, 9rem); line-height: 0.92; letter-spacing: -0.04em;
+    display: grid;
+  }
+  .ftr__big span { display: block; }
+  .ftr__accent { color: var(--volt); }
+  .ftr__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 2rem; margin-top: 4rem; }
+  .ftr ul { list-style: none; padding: 0; margin-top: 0.8rem; display: grid; gap: 0.4rem; }
+  .ftr a { text-decoration: none; color: var(--paper); }
+  .ftr li a:hover { color: var(--volt); }
+  .ftr__base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--ink-3); font-size: var(--step--1); color: var(--muted); }
+</style>

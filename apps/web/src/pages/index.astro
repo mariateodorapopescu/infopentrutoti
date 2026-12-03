@@ -1,0 +1,61 @@
+---
+import Base from '@/layouts/Base.astro';
+import Hero from '@/components/home/Hero.astro';
+import Manifest from '@/components/home/Manifest.astro';
+import CategoryRail from '@/components/home/CategoryRail.astro';
+import ZoomOut from '@/components/home/ZoomOut.astro';
+import Marquee from '@/components/home/Marquee.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import Popular from '@/components/widgets/Popular.svelte';
+import { getArticles, urlOf } from '@/lib/articles';
+import { SITE } from '@/data/site';
+
+const articles = await getArticles();
+const featured = articles.filter((a) => a.data.featured);
+const labs = articles.filter((a) => a.data.lab).length;
+const titles = Object.fromEntries(articles.map((a) => [a.id, { title: a.data.title, url: urlOf(a) }]));
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE.name,
+  description: SITE.description,
+  url: Astro.site?.toString(),
+  inLanguage: 'ro',
+  author: { '@type': 'Person', name: SITE.author },
+};
+---
+
+<Base jsonLd={jsonLd}>
+  <Hero />
+  <Manifest articles={articles.length} labs={labs} />
+  <CategoryRail />
+
+  <section class="feat wrap" aria-labelledby="feat-title">
+    <div class="feat__head">
+      <p class="eyebrow" data-reveal="fade">Selecția editorului</p>
+      <h2 id="feat-title" data-reveal="rotate">Începe cu acestea</h2>
+    </div>
+    <div class="feat__grid">
+      {featured.map((a, i) => <ArticleCard article={a} index={i} size={i === 0 ? 'lg' : 'md'} />)}
+    </div>
+  </section>
+
+  <ZoomOut />
+  <Marquee words={['algoritmi', 'Windows', 'C++', 'BIOS', 'pseudocod', 'Android', 'fișiere', 'USB-C', 'bucle']} />
+
+  <section class="pop wrap" aria-labelledby="pop-title">
+    <h2 id="pop-title" class="sr-only">Cele mai citite articole</h2>
+    {/* client:idle și nu client:visible: componenta nu randează nimic pe server, deci n-ar avea ce „vedea” observatorul */}
+    <Popular client:idle titles={titles} />
+  </section>
+</Base>
+
+<style>
+  .feat { padding-top: clamp(5rem, 10vw, 9rem); }
+  .feat__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 2.5rem; }
+  .feat__head h2 { font-size: var(--step-4); text-transform: uppercase; }
+  .feat__grid { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+  .feat__grid > :global(:first-child) { grid-column: span 2; }
+  @media (max-width: 640px) { .feat__grid > :global(:first-child) { grid-column: auto; } }
+</style>

@@ -1,0 +1,82 @@
+---
+import Base from '@/layouts/Base.astro';
+
+const timeline = [
+  { t: 'Începuturile', d: 'Câteva noțiuni de bază și un design simplu. Voiam să împărtășesc ce învățasem din experiența personală.' },
+  { t: 'Creșterea', d: 'Site-ul s-a dezvoltat natural: tutoriale pentru Windows, lecții de programare și diverse sfaturi utile.' },
+  { t: 'Pauza', d: 'O pauză de un an și ceva, timp în care m-am concentrat pe alte proiecte și am acumulat experiență.' },
+  { t: 'Revenirea', d: 'M-am întors cu o viziune clară: calitatea conținutului și o experiență cât mai bună pentru cititori.' },
+  { t: 'Ediția imersivă', d: 'Site-ul devine o aplicație web modernă: animații la scroll, laboratoare interactive și un backend propriu.' },
+];
+const values = [
+  { e: '🎯', t: 'Misiunea', d: 'Să fac tehnologia accesibilă tuturor, prin explicații clare și ghiduri pas cu pas care transformă complexitatea în simplitate.' },
+  { e: '👁️', t: 'Viziunea', d: 'O resursă de încredere pentru oricine vrea să învețe IT, indiferent de nivelul de la care pornește.' },
+  { e: '💎', t: 'Valorile', d: 'Calitate, accesibilitate și pasiune pentru educație. Fiecare om merită acces la cunoștințe IT de calitate.' },
+];
+---
+
+<Base title="Despre" description="Povestea site-ului Info pentru toți și de ce există.">
+  <header class="ab wrap">
+    <p class="eyebrow" data-reveal="fade">Despre</p>
+    <h1 class="display" data-reveal="clip">Povestea<br />din spate</h1>
+  </header>
+
+  <section class="wrap story">
+    <p class="story__big" data-split>
+      Această pagină oferă sfaturi pentru Windows 7 și Windows 10, pentru iPhone și Android, tutoriale
+      de programare, lecții de informatică, TIC și nu numai.
+    </p>
+    <div class="story__txt prose">
+      <p>Am creat-o din dorința de a le arăta și celorlalți ce am învățat din propria experiență. Am descoperit că anumite lucruri de care aveam nevoie la un moment dat nu le găseam pe internet.</p>
+      <p>Așa că m-am hotărât să vin în ajutorul celor care erau în situația mea. La început pagina avea doar câteva noțiuni și arăta destul de simplu, dar cu timpul s-a dezvoltat frumos, chiar și cu o pauză de un an și ceva.</p>
+    </div>
+  </section>
+
+  <section class="wrap vals">
+    {values.map((v, i) => (
+      <article data-reveal="tilt" data-delay={i * 0.1}>
+        <p class="vals__e" aria-hidden="true">{v.e}</p>
+        <h2>{v.t}</h2>
+        <p>{v.d}</p>
+      </article>
+    ))}
+  </section>
+
+  <section class="wrap tl" aria-labelledby="tl-title">
+    <h2 id="tl-title" data-reveal="rotate">Călătoria</h2>
+    <ol>
+      {timeline.map((s, i) => (
+        <li data-reveal="up" data-delay={i * 0.05}>
+          <span class="tl__n">0{i + 1}</span>
+          <div><h3>{s.t}</h3><p>{s.d}</p></div>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="wrap cta">
+    <a class="btn" href="/articole">Începe să înveți →</a>
+  </section>
+</Base>
+
+<style>
+  .ab { padding-top: clamp(8rem, 16vw, 12rem); }
+  .ab h1 { margin-top: 0.5rem; }
+  .story { margin-top: clamp(3rem, 8vw, 6rem); display: grid; gap: 2rem; }
+  .story__big { font: 700 clamp(1.6rem, 1rem + 2.6vw, 3.6rem)/1.12 var(--font-display); letter-spacing: -0.03em; }
+  .story__txt { color: var(--muted); font-size: var(--step-1); }
+  @media (min-width: 960px) { .story { grid-template-columns: 1.4fr 1fr; align-items: end; } }
+  .vals { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin-top: 6rem; }
+  .vals article { padding: 2rem; border-radius: var(--radius); background: var(--ink-2); border: 1px solid var(--ink-3); }
+  .vals__e { font-size: 2.4rem; }
+  .vals h2 { font-size: var(--step-2); margin: 0.8rem 0 0.6rem; text-transform: uppercase; }
+  .vals p:not(.vals__e) { color: var(--muted); }
+  .tl { margin-top: 7rem; }
+  .tl h2 { font-size: var(--step-4); text-transform: uppercase; }
+  .tl ol { list-style: none; padding: 0; margin-top: 2.5rem; border-top: 1px solid var(--ink-3); }
+  .tl li { display: grid; grid-template-columns: 4rem 1fr; gap: 1rem; padding: 1.6rem 0; border-bottom: 1px solid var(--ink-3); }
+  .tl__n { font: 600 var(--step-0) var(--font-mono); color: var(--volt); }
+  .tl h3 { font-size: var(--step-2); text-transform: uppercase; }
+  .tl p { color: var(--muted); margin-top: 0.4rem; max-width: 40rem; }
+  .cta { margin-top: 4rem; }
+</style>

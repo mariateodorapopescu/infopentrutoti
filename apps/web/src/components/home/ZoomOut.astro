@@ -1,0 +1,93 @@
+---
+/**
+ * Efect de „zoom-out” la scroll: imaginea pornește pe tot ecranul, foarte mărită,
+ * și pe măsură ce derulezi se micșorează până devine un card înclinat, iar textul
+ * articolului intră din lateral. Folosim clip-path (decupaj) + scale, care sunt
+ * proprietăți ieftine pentru placa video (nu forțează recalcularea layout-ului).
+ * Fotografia originală are doar 792 px lățime, așa că pe ecran întreg o ținem ușor
+ * încețoșată și întunecată (ca o cameră care nu a „prins” încă focusul); claritatea
+ * vine exact când imaginea ajunge la dimensiunea ei reală — un „focus pull” de film.
+ */
+import { Image } from 'astro:assets';
+import usb from '@/assets/USB.jpg';
+---
+
+<section class="zo" data-zo aria-labelledby="zo-title">
+  <div class="zo__stage">
+    <figure class="zo__frame" data-frame>
+      <Image src={usb} alt="Un conector USB Type-C fotografiat de aproape" widths={[640, 1280, 1600]} sizes="100vw" class="zo__img" data-img loading="lazy" />
+    </figure>
+    <p class="zo__big" data-big aria-hidden="true">Viitorul<br />e reversibil</p>
+
+    <div class="zo__copy" data-copy>
+      <p class="eyebrow">Articol recomandat · TIC</p>
+      <h2 id="zo-title">USB Type-C:<br />viitorul e reversibil</h2>
+      <p>De la 12 Mbps la 10 Gbps și 100 W. Povestea portului pe care îl introduci din prima.</p>
+      <a class="btn" href="/articole/usb-3-1">Citește articolul <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .zo { position: relative; margin-top: clamp(4rem, 10vw, 8rem); }
+  .zo__stage {
+    position: relative; min-height: 100svh;
+    display: grid; align-items: center;
+    padding: 4rem var(--gutter);
+    gap: 2rem;
+  }
+  .zo__frame {
+    width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 1.5rem;
+    background: var(--ink-2);
+  }
+  .zo__img { width: 100%; height: 100%; object-fit: cover; }
+  .zo__big { display: none; }
+  .zo__copy { max-width: 30rem; }
+  .zo__copy h2 { font-size: var(--step-3); text-transform: uppercase; margin-block: 0.8rem 1rem; }
+  .zo__copy p:not(.eyebrow) { color: var(--muted); margin-bottom: 1.6rem; }
+
+  @media (min-width: 900px) {
+    .zo__stage { grid-template-columns: 1.2fr 1fr; }
+  }
+  /* în modul animat, imaginea pornește full-screen, deasupra textului */
+  :global(.motion) .zo__stage { grid-template-columns: 1fr; padding: 0; height: 100svh; overflow: hidden; }
+  :global(.motion) .zo__frame {
+    position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0;
+    clip-path: inset(0% 0% 0% 0% round 0px);
+  }
+  :global(.motion) .zo__big {
+    position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; text-align: center;
+    font: 800 clamp(2.6rem, 1rem + 7vw, 8.5rem)/0.9 var(--font-display); text-transform: uppercase; letter-spacing: -0.04em;
+    color: var(--paper); pointer-events: none;
+  }
+  :global(.motion) .zo__copy { position: absolute; z-index: 2; left: var(--gutter); bottom: 12vh; opacity: 0; }
+  @media (min-width: 900px) {
+    :global(.motion) .zo__copy { left: auto; right: 8vw; bottom: auto; top: 50%; translate: 0 -50%; }
+  }
+</style>
+
+<script>
+  import { gsap, onMotion } from '@/scripts/motion';
+
+  onMotion(({ isDesktop }) => {
+    const root = document.querySelector<HTMLElement>('[data-zo]');
+    if (!root) return;
+    const frame = root.querySelector('[data-frame]')!;
+    const img = root.querySelector('[data-img]')!;
+    const copy = root.querySelector('[data-copy]')!;
+    const big = root.querySelector('[data-big]')!;
+
+    // decupajul final: pe desktop cardul stă în stânga, pe mobil sus
+    const endClip = isDesktop ? 'inset(16% 50% 16% 6% round 28px)' : 'inset(10% 6% 48% 6% round 22px)';
+
+    gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: root, start: 'top top', end: '+=140%', pin: root.querySelector('.zo__stage'), scrub: 0.8, anticipatePin: 1 },
+    })
+      .fromTo(img, { scale: 1.3, rotate: 4, filter: 'blur(8px) brightness(0.45)' }, { scale: 1, rotate: 0, filter: 'blur(0px) brightness(1)', duration: 1 }, 0)
+      .fromTo(big, { scale: 1, opacity: 1 }, { scale: 0.6, opacity: 0, duration: 0.4 }, 0)
+      .fromTo(frame, { clipPath: 'inset(0% 0% 0% 0% round 0px)' }, { clipPath: endClip, duration: 1 }, 0)
+      .fromTo(frame, { rotate: 0 }, { rotate: -3, duration: 1 }, 0)
+      .fromTo(copy, { x: isDesktop ? 120 : 0, y: isDesktop ? 0 : 80, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.45 }, 0.55);
+  });
+</script>
