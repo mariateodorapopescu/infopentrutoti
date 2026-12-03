@@ -1,0 +1,43 @@
+# Totul pe calculatorul tău, ca în producție, cu o singură comandă:  docker compose up --build
+# Apoi deschide http://localhost:8080
+#  - db:  PostgreSQL 17 (datele rămân în volumul „pgdata” și după oprire)
+#  - api: serverul Hono; aplică singur migrațiile la pornire
+#  - web: nginx cu site-ul static; trimite /api către api (același domeniu, deci fără probleme de CORS)
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ipt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ipt-local}
+      POSTGRES_DB: infopentrutoti
+    ports:
+      - "127.0.0.1:5432:5432"   # doar pe calculatorul tău, pentru `npm run dev:api`
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ipt -d infopentrutoti"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    environment:
+      DATABASE_URL: postgres://ipt:${POSTGRES_PASSWORD:-ipt-local}@db:5432/infopentrutoti
+      ALLOWED_ORIGINS: http://localhost:8080
+      HASH_SALT: ${HASH_SALT:-local-docker-salt-schimba-ma-in-productie}
+      TRUST_PROXY: "1"
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  pgdata:

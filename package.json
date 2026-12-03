@@ -1,0 +1,14 @@
+{
+  "name": "infopentrutoti",
+  "private": true,
+  "description": "Info pentru toți: site educațional (Astro) + API (Hono + PostgreSQL), într-un monorepo cu npm workspaces.",
+  "workspaces": ["apps/web", "apps/api"],
+  "scripts": {
+    "dev": "npm run dev -w apps/web",
+    "dev:api": "npm run dev -w apps/api",
+    "build": "npm run build -w apps/web && npm run build -w apps/api",
+    "test": "npm test -w apps/api",
+    "check": "npm run check -w apps/web && npm run check -w apps/api"
+  },
+  "engines": { "node": ">=22.23.4" }
+}
