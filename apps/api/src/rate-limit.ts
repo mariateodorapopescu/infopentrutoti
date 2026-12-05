@@ -6,22 +6,22 @@
  * Limitare cunoscută: contoarele stau în memoria procesului. Cu mai multe instanțe ale API-ului
  * în paralel, fiecare are contoarele ei; atunci se mută contoarele în Redis (vezi docs/ARHITECTURA.md).
  */
-import type { MiddlewareHandler } from 'hono';
+import type { Request, RequestHandler } from 'express';
 
-interface Options { windowMs: number; max: number; key: (c: Parameters<MiddlewareHandler>[0]) => string }
+interface Options { windowMs: number; max: number; key: (req: Request) => string }
 
-export function rateLimit({ windowMs, max, key }: Options): MiddlewareHandler {
+export function rateLimit({ windowMs, max, key }: Options): RequestHandler {
   const hits = new Map<string, { count: number; resetAt: number }>();
   let lastSweep = Date.now();
 
-  return async (c, next) => {
+  return (req, res, next) => {
     const now = Date.now();
     // curățăm din când în când intrările expirate, ca memoria să nu crească la infinit
     if (now - lastSweep > windowMs) {
       for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);
       lastSweep = now;
     }
-    const k = key(c);
+    const k = key(req);
     let entry = hits.get(k);
     if (!entry || entry.resetAt <= now) {
       entry = { count: 0, resetAt: now + windowMs };
@@ -29,13 +29,14 @@ export function rateLimit({ windowMs, max, key }: Options): MiddlewareHandler {
     }
     entry.count++;
     const remaining = Math.max(0, max - entry.count);
-    c.header('RateLimit-Limit', String(max));
-    c.header('RateLimit-Remaining', String(remaining));
-    c.header('RateLimit-Reset', String(Math.ceil((entry.resetAt - now) / 1000)));
+    res.set('RateLimit-Limit', String(max));
+    res.set('RateLimit-Remaining', String(remaining));
+    res.set('RateLimit-Reset', String(Math.ceil((entry.resetAt - now) / 1000)));
     if (entry.count > max) {
-      c.header('Retry-After', String(Math.ceil((entry.resetAt - now) / 1000)));
-      return c.json({ error: 'Prea multe cereri. Încearcă din nou puțin mai târziu.' }, 429);
+      res.set('Retry-After', String(Math.ceil((entry.resetAt - now) / 1000)));
+      res.status(429).json({ error: 'Prea multe cereri. Încearcă din nou puțin mai târziu.' });
+      return;
     }
-    await next();
+    next();
   };
 }

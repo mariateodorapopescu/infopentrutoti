@@ -1,7 +1,7 @@
 {
   "name": "infopentrutoti",
   "private": true,
-  "description": "Info pentru toți: site educațional (Astro) + API (Hono + PostgreSQL), într-un monorepo cu npm workspaces.",
+  "description": "Info pentru toți: site educațional (Astro) + API (Express + PostgreSQL), într-un monorepo cu npm workspaces.",
   "workspaces": ["apps/web", "apps/api"],
   "scripts": {
     "dev": "npm run dev -w apps/web",

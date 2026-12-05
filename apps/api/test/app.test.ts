@@ -105,10 +105,10 @@ describe('securitate și infrastructură', () => {
   });
 
   it('CORS: doar site-urile din listă primesc acces', async () => {
-    const { app } = await makeApp();
-    const ok = await app.request('/api/articles/popular', { headers: { origin: 'https://site.test' } });
+    const { request } = await makeApp();
+    const ok = await request('/api/articles/popular', { headers: { origin: 'https://site.test' } });
     expect(ok.headers.get('access-control-allow-origin')).toBe('https://site.test');
-    const bad = await app.request('/api/articles/popular', { headers: { origin: 'https://rau.test' } });
+    const bad = await request('/api/articles/popular', { headers: { origin: 'https://rau.test' } });
     expect(bad.headers.get('access-control-allow-origin')).toBeNull();
   });
 

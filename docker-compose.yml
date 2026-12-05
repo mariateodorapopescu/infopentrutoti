@@ -3,14 +3,33 @@
 #
 #  - nginx:   singura „ușă” spre exterior (portul 8090); trimite /api și /uploads la api, restul la web
 #  - web:     Astro randat pe server (Node), citește articolele din API
-#  - api:     Hono; aplică singur migrațiile și încarcă cele 17 articole la prima pornire
+#  - api:     Express 5 (Node); aplică singur migrațiile și încarcă articolele din seed/ la prima pornire
 #  - db:      PostgreSQL 17 (datele rămân în volumul „pgdata” și după oprire)
 #  - mailpit: „cutie poștală de test”: prinde e-mailurile de resetare a parolei → http://localhost:8091
 #
 # Porturile 8080, 3000, 3100, 3200, 8081 și 80 rămân libere pentru alte proiecte.
+#
+# Resurse: fiecare container are o limită de memorie (mem_limit), ca proiectul să nu ia tot RAM-ul
+# când rulezi mai multe proiecte deodată. Repornirea e „on-failure:5”: un container care cade e
+# repornit de cel mult 5 ori (nu la infinit) și nimic nu pornește singur când pornește calculatorul.
 services:
   db:
     image: postgres:17-alpine
+    # setări de memorie pentru un site mic: Postgres folosește cât îi dăm, nu cât găsește
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - effective_cache_size=256MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=40
+    mem_limit: 512m
+    shm_size: 128m
     environment:
       POSTGRES_USER: ipt
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ipt-local}
@@ -24,7 +43,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-    restart: unless-stopped
+    restart: on-failure:5
 
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }
@@ -45,7 +64,8 @@ services:
       - uploads:/data/uploads
     depends_on:
       db: { condition: service_healthy }
-    restart: unless-stopped
+    mem_limit: 384m
+    restart: on-failure:5
 
   web:
     build:
@@ -56,7 +76,8 @@ services:
       API_INTERNAL_URL: http://api:8787
     depends_on:
       - api
-    restart: unless-stopped
+    mem_limit: 256m
+    restart: on-failure:5
 
   nginx:
     build: { context: ., dockerfile: deploy/nginx/Dockerfile }
@@ -65,14 +86,16 @@ services:
     depends_on:
       - web
       - api
-    restart: unless-stopped
+    mem_limit: 64m
+    restart: on-failure:5
 
   mailpit:
     image: axllent/mailpit:v1.34
     ports:
       - "127.0.0.1:8091:8025"   # interfața web cu e-mailurile prinse
       - "127.0.0.1:1026:1025"   # SMTP, dacă vrei să trimiți din API pornit cu „npm run dev”
-    restart: unless-stopped
+    mem_limit: 64m
+    restart: on-failure:5
 
 volumes:
   pgdata:

@@ -3,9 +3,7 @@
  * importă articolele noi din seed/ (fiecare o singură dată) și pornește serverul.
  * La oprire (Ctrl+C sau `docker stop`) închide conexiunile frumos („graceful shutdown”).
  */
-import { serve } from '@hono/node-server';
-import { getConnInfo } from '@hono/node-server/conninfo';
-import type { Context } from 'hono';
+import type { Request } from 'express';
 import { createApp } from './app.js';
 import { connectPglite, connectPostgres } from './db/client.js';
 import { initMarkdown } from './content/markdown.js';
@@ -21,13 +19,13 @@ await database.migrate();
 await initMarkdown();
 await seedContent(database.db, env.UPLOAD_DIR);
 
-const clientIp = (c: Context): string => {
+const clientIp = (req: Request): string => {
   if (env.TRUST_PROXY) {
     // în spatele nginx: IP-ul real e în X-Real-IP (setat de nginx, nu de client)
-    const real = c.req.header('x-real-ip');
+    const real = req.get('x-real-ip');
     if (real) return real;
   }
-  return getConnInfo(c).remote.address ?? 'necunoscut';
+  return req.socket.remoteAddress ?? 'necunoscut';
 };
 
 const { app, auth } = createApp({
@@ -54,8 +52,8 @@ else console.warn('ℹ ADMIN_EMAIL / ADMIN_PASSWORD nu sunt setate: niciun cont 
 await auth.purgeExpired();
 const purge = setInterval(() => void auth.purgeExpired().catch(() => {}), 3_600_000);
 
-const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {
-  console.log(`API pornit pe http://localhost:${info.port} (${database.kind})`);
+const server = app.listen(env.PORT, () => {
+  console.log(`API pornit pe http://localhost:${env.PORT} (${database.kind})`);
 });
 
 async function shutdown(signal: string) {

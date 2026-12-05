@@ -9,7 +9,7 @@ scriu și care e, ca să poți judeca singură.
                        ┌──────────────────────── Docker ────────────────────────┐
  Browser ──► :8090 ──► │ nginx ─┬─► web  (Astro pe Node, :4321) ──┐             │
                        │        │                                 │ (fetch)     │
-                       │        ├─► api  (Hono, :8787) ◄──────────┘             │
+                       │        ├─► api  (Express, :8787) ◄──────────┘             │
                        │        │     ├─► PostgreSQL 17 (db)                    │
                        │        │     └─► SMTP (Mailpit local / Brevo în prod.) │
                        │        └─► /uploads → api (imaginile încărcate)        │
@@ -67,7 +67,7 @@ dar e mai dens: tabele, cifre mari, un singur grafic cu bare (o singură culoare
 
 | Alegere | De ce | Alternativa |
 | --- | --- | --- |
-| **Hono** | Framework web mic și rapid, bazat pe standardele web (Request/Response). | Express, Flask/FastAPI dacă preferi Python |
+| **Express 5** | Cel mai folosit framework web pentru Node.js: rute + middleware-uri `(req, res, next)`. Versiunea 5 prinde singură erorile din funcțiile `async`. Securitatea vine din pachete mici și cunoscute: `helmet` (antete), `cors`, `cookie-parser`, `multer` (încărcări). | Hono, Fastify, Flask/FastAPI dacă preferi Python |
 | **PostgreSQL** | Tranzacții, constrângeri, `jsonb` pentru pașii articolelor și sondaje. | MySQL; MongoDB |
 | **PGlite** (doar dezvoltare și teste) | PostgreSQL compilat în WebAssembly, rulează în procesul Node. Același SQL, aceleași migrații, zero instalare. Fiecare test primește o bază nouă (o clonă, ~0,2 s). | Docker cu Postgres pentru fiecare test (lent); SQLite (alt dialect SQL, deci alte bug-uri) |
 | **Drizzle ORM** | Schema în TypeScript, interogări verificate la compilare, migrații SQL citibile. | Prisma |

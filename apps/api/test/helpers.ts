@@ -7,7 +7,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
-import type { Context } from 'hono';
+import type { AddressInfo } from 'node:net';
 import { createApp, SESSION_COOKIE, type AppOptions } from '../src/app.js';
 import { initMarkdown } from '../src/content/markdown.js';
 import { seedContent } from '../src/content/seed.js';
@@ -39,7 +39,7 @@ export async function makeApp(limits?: AppOptions['limits']) {
     database,
     allowedOrigins: [ORIGIN],
     hashSalt: 'sare-de-test-suficient-de-lunga',
-    clientIp: (c: Context) => c.req.header('x-test-ip') ?? '1.1.1.1',
+    clientIp: (req) => req.get('x-test-ip') ?? '1.1.1.1',
     siteUrl: 'https://site.test',
     uploadDir,
     secureCookies: true,
@@ -49,6 +49,14 @@ export async function makeApp(limits?: AppOptions['limits']) {
     limits,
   });
 
+  // Pornim aplicația Express pe un port liber ales de sistem (0) și îi trimitem cereri HTTP reale cu fetch.
+  // unref(): serverul nu ține procesul de test în viață după ce testele s-au terminat.
+  const server = app.listen(0);
+  server.unref();
+  await new Promise<void>((r) => server.once('listening', () => r()));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const request = (path: string, init: RequestInit = {}) => fetch(base + path, { redirect: 'manual', ...init });
+
   const headers = (o: Opts = {}, json = true) => {
     const h: Record<string, string> = { 'x-test-ip': o.ip ?? '1.1.1.1' };
     if (json) h['content-type'] = 'application/json';
@@ -57,7 +65,7 @@ export async function makeApp(limits?: AppOptions['limits']) {
     return h;
   };
   const send = (method: string, path: string, body?: unknown, o?: Opts) =>
-    app.request(path, {
+    request(path, {
       method,
       headers: headers(o),
       body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
@@ -65,11 +73,11 @@ export async function makeApp(limits?: AppOptions['limits']) {
   const post = (path: string, body: unknown = {}, o: Opts | string = {}) => send('POST', path, body, typeof o === 'string' ? { ip: o } : o);
   const put = (path: string, body: unknown, o?: Opts) => send('PUT', path, body, o);
   const del = (path: string, body?: unknown, o?: Opts) => send('DELETE', path, body, o);
-  const get = (path: string, o: Opts | string = {}) => app.request(path, { headers: headers(typeof o === 'string' ? { ip: o } : o, false) });
+  const get = (path: string, o: Opts | string = {}) => request(path, { headers: headers(typeof o === 'string' ? { ip: o } : o, false) });
   const upload = (file: File, o?: Opts) => {
     const form = new FormData();
     form.append('file', file);
-    return app.request('/api/admin/uploads', { method: 'POST', headers: headers(o, false), body: form });
+    return request('/api/admin/uploads', { method: 'POST', headers: headers(o, false), body: form });
   };
 
   /** creează un cont și întoarce cookie-ul de sesiune */
@@ -83,7 +91,7 @@ export async function makeApp(limits?: AppOptions['limits']) {
     return sessionCookie(res);
   }
 
-  return { app, auth, database, db: database.db, mails, post, put, del, get, upload, signUp, adminCookie };
+  return { app, request, auth, database, db: database.db, mails, post, put, del, get, upload, signUp, adminCookie };
 }
 
 export function sessionCookie(res: Response) {

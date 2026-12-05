@@ -40,7 +40,7 @@ infopentrutoti/
 │   │   ├── src/components/ Componente: hero, galerie, laboratoare, formulare de cont, editorul admin…
 │   │   ├── src/middleware.ts  Cine are voie în /cont și /admin
 │   │   └── public/         Fișiere copiate ca atare (favicon, _redirects)
-│   └── api/                API-ul (Hono + Drizzle ORM + PostgreSQL)
+│   └── api/                API-ul (Express 5 + Drizzle ORM + PostgreSQL)
 │       ├── src/auth/       Parole, sesiuni, resetarea parolei
 │       ├── src/content/    Articolele: Markdown → HTML sigur, căutare, importul inițial
 │       ├── seed/           Articolele inițiale + laboratoarele + pozele (fiecare se importă o singură dată)
