@@ -1,8 +1,13 @@
 # Totul pe calculatorul tău, ca în producție, cu o singură comandă:  docker compose up --build
-# Apoi deschide http://localhost:8090
-#  - db:  PostgreSQL 17 (datele rămân în volumul „pgdata” și după oprire)
-#  - api: serverul Hono; aplică singur migrațiile la pornire
-#  - web: nginx cu site-ul static; trimite /api către api (același domeniu, deci fără probleme de CORS)
+# Apoi deschide http://localhost:8090  (panoul: http://localhost:8090/admin)
+#
+#  - nginx:   singura „ușă” spre exterior (portul 8090); trimite /api și /uploads la api, restul la web
+#  - web:     Astro randat pe server (Node), citește articolele din API
+#  - api:     Hono; aplică singur migrațiile și încarcă cele 17 articole la prima pornire
+#  - db:      PostgreSQL 17 (datele rămân în volumul „pgdata” și după oprire)
+#  - mailpit: „cutie poștală de test”: prinde e-mailurile de resetare a parolei → http://localhost:8091
+#
+# Porturile 8080, 3000, 3100, 3200, 8081 și 80 rămân libere pentru alte proiecte.
 services:
   db:
     image: postgres:17-alpine
@@ -19,25 +24,56 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
 
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     environment:
       DATABASE_URL: postgres://ipt:${POSTGRES_PASSWORD:-ipt-local}@db:5432/infopentrutoti
-      ALLOWED_ORIGINS: http://localhost:8090
+      ALLOWED_ORIGINS: ${SITE_URL:-http://localhost:8090}
+      SITE_URL: ${SITE_URL:-http://localhost:8090}
       HASH_SALT: ${HASH_SALT:-local-docker-salt-schimba-ma-in-productie}
       TRUST_PROXY: "1"
+      # local rulăm pe http://, deci cookie-ul nu poate fi „Secure”. În producție (HTTPS): "1"
+      COOKIE_SECURE: ${COOKIE_SECURE:-0}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      # contul de administrator creat la prima pornire (schimbă parola după prima conectare!)
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@infopentrutoti.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-schimba-ma-imediat-123}
+    volumes:
+      - uploads:/data/uploads
     depends_on:
       db: { condition: service_healthy }
     restart: unless-stopped
 
   web:
-    build: { context: ., dockerfile: apps/web/Dockerfile }
-    ports:
-      - "8090:80"
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args: { PUBLIC_SITE_URL: "http://localhost:8090" }
+    environment:
+      API_INTERNAL_URL: http://api:8787
     depends_on:
       - api
     restart: unless-stopped
 
+  nginx:
+    build: { context: ., dockerfile: deploy/nginx/Dockerfile }
+    ports:
+      - "8090:80"
+    depends_on:
+      - web
+      - api
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.34
+    ports:
+      - "127.0.0.1:8091:8025"   # interfața web cu e-mailurile prinse
+      - "127.0.0.1:1026:1025"   # SMTP, dacă vrei să trimiți din API pornit cu „npm run dev”
+    restart: unless-stopped
+
 volumes:
   pgdata:
+  uploads:

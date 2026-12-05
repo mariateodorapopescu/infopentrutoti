@@ -6,28 +6,49 @@ un **laborator interactiv** în care rulezi algoritmul direct în pagină.
 
 Versiunea 6 (ramura `v6-imersiv`) transformă site-ul static din 2016–2019 într-o aplicație web structurată
 ca în industrie: un **frontend** rapid și animat, un **API** separat cu bază de date **PostgreSQL**,
-teste automate, Docker și integrare continuă.
+**conturi de utilizator**, un **panou de administrare**, teste automate, Docker cu **nginx** în față și integrare continuă.
 
 > Versiunile vechi rămân pe ramurile `v1`–`v5`. Fișierele HTML originale sunt păstrate în [`legacy/`](legacy/),
 > iar adresele vechi (ex: `andrvsios.html`) redirecționează permanent (301) către paginile noi.
+
+## Ce poate face
+
+**Pentru vizitatori**
+- articole cu cuprins, cod colorat, galerii pas cu pas, sondaje, „Ți-a fost util?” și laboratoare interactive;
+- căutare în toate articolele (fereastra „Caută”, sau Ctrl+K);
+- **cont propriu**: înregistrare, conectare, **„Ai uitat parola?”** (link pe e-mail, valabil o oră, o singură dată),
+  schimbarea parolei și ștergerea contului. Toate câmpurile de parolă au butonul **Arată / Ascunde**.
+
+**Pentru administrator** (`/admin`)
+- **Panou**: vizualizări pe 7, 30 sau 90 de zile (grafic + tabel), cele mai citite articole, utilizatori noi și activi,
+  răspunsuri la „Ți-a fost util?”, rezultatele sondajelor, mesaje necitite;
+- **Articole**: adaugi, editezi (Markdown cu previzualizare), **publici**, **retragi de pe site** (unpublish) și **ștergi**;
+  un articol retras dispare imediat de pe site (404), dar rămâne în panou ca ciornă;
+- **Imagini**: încarci poze (JPEG, PNG, WebP, GIF, maxim 5 MB) și le folosești ca imagine de copertă sau în text;
+- **Mesaje** din formularul de contact: citit / necitit / șters;
+- **Utilizatori**: lista conturilor, promovare la admin sau înapoi la cititor, ștergere.
+
+Site-ul nu vinde nimic, deci nu există comenzi, coș sau livrare. „Produsele” lui sunt articolele.
 
 ## Structura proiectului
 
 ```
 infopentrutoti/
 ├── apps/
-│   ├── web/                Site-ul (Astro + Svelte + GSAP)
-│   │   ├── src/content/    Articolele, în Markdown (aici scrii conținut nou)
-│   │   ├── src/components/ Componente: hero, galerie foto, laboratoare, sondaj…
-│   │   ├── src/pages/      Rutele site-ului (un fișier = o pagină)
-│   │   └── public/         Fișiere copiate ca atare (favicon, robots.txt, _redirects)
+│   ├── web/                Site-ul (Astro + Svelte + GSAP), randat pe server la fiecare cerere
+│   │   ├── src/pages/      Rutele: un fișier = o pagină (cont/, admin/, articole/…)
+│   │   ├── src/components/ Componente: hero, galerie, laboratoare, formulare de cont, editorul admin…
+│   │   ├── src/middleware.ts  Cine are voie în /cont și /admin
+│   │   └── public/         Fișiere copiate ca atare (favicon, _redirects)
 │   └── api/                API-ul (Hono + Drizzle ORM + PostgreSQL)
-│       ├── src/            Codul serverului
+│       ├── src/auth/       Parole, sesiuni, resetarea parolei
+│       ├── src/content/    Articolele: Markdown → HTML sigur, căutare, importul inițial
+│       ├── seed/           Cele 17 articole inițiale + pozele lor (se importă în baza goală)
 │       ├── drizzle/        Migrațiile bazei de date (SQL generat, versionat în git)
 │       └── test/           Teste Vitest
+├── deploy/nginx/           Configurația nginx (intrarea unică în aplicație)
 ├── docs/ARHITECTURA.md     De ce am ales fiecare tehnologie (citește-l!)
 ├── docker-compose.yml      Toată aplicația local, cu o comandă
-├── netlify.toml            Publicarea site-ului pe Netlify
 └── .github/workflows/      CI: verificări automate la fiecare push
 ```
 
@@ -38,35 +59,46 @@ pentru ambele aplicații, iar `package-lock.json` e unul singur.
 
 Ai nevoie de **Node.js 22.23.4 sau mai nou** (`node -v`). Dacă folosești nvm: `nvm use` (citește `.nvmrc`).
 
-### 1. Doar site-ul (cel mai simplu)
+### 1. Totul prin Docker (ca în producție, recomandat)
+
+```bash
+docker compose up --build
+```
+
+| Adresă | Ce e acolo |
+| --- | --- |
+| http://localhost:8090 | Site-ul (prin nginx) |
+| http://localhost:8090/admin | Panoul de administrare |
+| http://localhost:8091 | Mailpit: „căsuța de e-mail” locală, unde vezi e-mailurile de resetare a parolei |
+
+Contul de administrator se creează singur la prima pornire:
+**`admin@infopentrutoti.local`** cu parola **`schimba-ma-imediat-123`**. Schimbă parola din `/cont` după prima conectare
+(sau pune altele în variabilele `ADMIN_EMAIL` / `ADMIN_PASSWORD` înainte de `docker compose up`).
+Dacă contul există deja, parola lui nu e suprascrisă la repornire.
+
+Pornesc cinci containere: `nginx` (singurul expus), `web` (Astro pe Node), `api`, `db` (PostgreSQL 17) și `mailpit`.
+
+### 2. Dezvoltare (fără Docker)
+
+Două terminale:
 
 ```bash
 npm install
-npm run dev          # http://localhost:4321
+cp apps/api/.env.example apps/api/.env   # o singură dată; conține și contul de admin
+npm run dev:api                          # API pe http://localhost:8787
 ```
-
-Site-ul merge complet și fără API: sondajul arată doar alegerea ta, iar contorul de vizualizări
-și „Cele mai citite” se ascund singure.
-
-### 2. Site + API cu PostgreSQL, prin Docker (ca în producție)
 
 ```bash
-docker compose up --build    # http://localhost:8090
+npm run dev                              # site pe http://localhost:4321
 ```
 
-Pornește trei containere: `db` (PostgreSQL 17), `api` (aplică singur migrațiile) și `web` (nginx).
+Fără `DATABASE_URL`, API-ul folosește **PGlite**: un PostgreSQL complet care rulează în procesul Node și ține
+datele în `apps/api/.data/`. Nu ai nevoie de Docker ca să lucrezi. Șterge folderul `.data` ca să o iei de la zero.
+E-mailurile de resetare apar direct în terminalul API-ului (sau în Mailpit, dacă pornești `docker compose up mailpit -d`
+și decomentezi `SMTP_HOST` în `.env`).
 
-### 3. Dezvoltare pe bucăți (fără Docker pentru cod)
-
-```bash
-docker compose up db -d                          # doar baza de date
-cp apps/api/.env.example apps/api/.env           # apoi editează valorile
-npm run dev:api                                  # API pe http://localhost:8787
-echo "PUBLIC_API_URL=http://localhost:8787" > apps/web/.env
-npm run dev                                      # site pe http://localhost:4321
-```
-
-Fără `DATABASE_URL`, API-ul pornește cu stocare în memorie (utilă pentru încercări rapide).
+Site-ul în dezvoltare trimite singur cererile `/api` și `/uploads` către API (un proxy configurat în `astro.config.mjs`),
+deci browserul vede o singură adresă, exact ca în producție.
 
 ### Porturi folosite
 
@@ -74,11 +106,13 @@ Fără `DATABASE_URL`, API-ul pornește cu stocare în memorie (utilă pentru î
 | --- | --- |
 | 4321 | Site-ul în dezvoltare (`npm run dev`) |
 | 8787 | API-ul în dezvoltare (`npm run dev:api`) |
-| 8090 | Totul prin Docker (`docker compose up`) |
+| 8090 | Totul prin Docker (nginx) |
+| 8091 | Mailpit (interfața web), doar din Docker |
+| 1026 | Mailpit (SMTP), doar din Docker |
 | 5434 | PostgreSQL din Docker, accesibil doar de pe calculatorul tău |
 
-Am evitat intenționat 80, 3000, 3100, 3200, 8080 și 8081, ca să poată rula în paralel cu celelalte proiecte.
-Dacă vrei alt port pentru site în dezvoltare: `npm run dev -- --port 4400`.
+Am evitat intenționat 80, 3000, 3100, 3200, 8080 și 8081, ca să poată rula în paralel cu celelalte proiecte
+(1025 și 8025 sunt ale Mailpit-ului din blog).
 
 ## Comenzi utile
 
@@ -87,27 +121,32 @@ Dacă vrei alt port pentru site în dezvoltare: `npm run dev -- --port 4400`.
 | `npm run dev` | Site-ul în mod dezvoltare (se reîncarcă la fiecare salvare) |
 | `npm run dev:api` | API-ul în mod dezvoltare |
 | `npm run build` | Construiește ambele aplicații pentru producție |
-| `npm test` | Rulează testele API-ului |
+| `npm test` | Rulează testele API-ului (pe PGlite, fără nimic instalat în plus) |
 | `npm run check` | Verifică tipurile TypeScript în ambele aplicații |
 | `npm run db:generate -w apps/api` | Generează o migrație nouă după ce modifici `src/db/schema.ts` |
 
-Testele pe un PostgreSQL adevărat rulează când setezi `TEST_DATABASE_URL`
+Testele pe un PostgreSQL adevărat rulează în plus când setezi `TEST_DATABASE_URL`
 (o bază de date **dedicată testelor**, pentru că tabelele se golesc).
 
 ## Cum adaugi un articol
 
-1. Creează `apps/web/src/content/articole/numele-articolului.md` (numele fișierului devine adresa: `/articole/numele-articolului`).
-2. Completează antetul (titlu, descriere, categorie…). Câmpurile permise sunt în `apps/web/src/content.config.ts`;
-   dacă greșești ceva, Astro îți spune exact ce și unde.
-3. Adaugă slug-ul în `apps/api/src/catalog.ts`. Un test verifică automat că nu ai uitat.
+Din **`/admin/articole` → „Articol nou”**. Scrii textul în Markdown (cu previzualizare), alegi categoria,
+eventual o imagine de copertă, un sondaj sau un laborator, apoi „Salvează ciorna” sau „Salvează și publică”.
+Ctrl+S salvează oricând.
+
+Fișierele din `apps/api/seed/articole/` sunt doar conținutul de pornire: se importă o singură dată, când baza e goală.
 
 ## Publicare
 
-- **Site-ul** se publică pe Netlify din `netlify.toml` (nimic de configurat).
-- **API-ul** are nevoie de un server care rulează continuu și de PostgreSQL. Variante gratuite sau ieftine:
-  Render, Railway sau Fly.io pentru API (au suport Docker) și Neon sau Supabase pentru PostgreSQL.
-  După ce API-ul e online, setează în Netlify variabila `PUBLIC_API_URL` și adaugă domeniul site-ului
-  în `ALLOWED_ORIGINS` la API.
+Site-ul nu mai e static (paginile se construiesc la fiecare cerere, din baza de date), deci **Netlify nu mai e potrivit**
+pentru varianta 6; de aceea `netlify.toml` a fost scos. Varianta 5 de pe Netlify rămâne neatinsă.
+
+Pentru producție ai nevoie de un server care rulează Docker:
+- un **VPS** (Hetzner, DigitalOcean, OVH): rulezi `docker compose up -d` și pui un certificat HTTPS în fața nginx-ului;
+- sau **Render / Railway**, care pornesc direct imaginile Docker și oferă PostgreSQL gestionat.
+
+În producție setează: `HASH_SALT` și `POSTGRES_PASSWORD` proprii, `SITE_URL` cu domeniul real (în `docker-compose.yml` e folosit și ca origine permisă),
+`COOKIE_SECURE=1` (site pe HTTPS), datele SMTP ale unui serviciu de e-mail (Brevo, Resend) și un `ADMIN_PASSWORD` puternic.
 
 ## Licență
 
