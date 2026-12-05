@@ -1,0 +1,13 @@
+---
+import AuthLayout from '@/layouts/AuthLayout.astro';
+import AuthForm from '@/components/account/AuthForm.svelte';
+
+// token-ul vine din linkul primit pe e-mail. Pagina nu trimite „Referer” mai departe,
+// ca token-ul să nu ajungă în jurnalele altor site-uri (vezi Referrer-Policy de mai jos).
+const token = (Astro.url.searchParams.get('token') ?? '').slice(0, 100);
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+---
+
+<AuthLayout title="Parolă nouă" heading="Alege o parolă nouă">
+  <AuthForm client:load mode="reset" token={token} />
+</AuthLayout>

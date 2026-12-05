@@ -1,0 +1,14 @@
+---
+import AuthLayout from '@/layouts/AuthLayout.astro';
+import AuthForm from '@/components/account/AuthForm.svelte';
+import { safeNext } from '@/lib/api';
+
+// deja conectat? nu are rost să vadă formularul
+const next = safeNext(Astro.url.searchParams.get('next'));
+if (Astro.locals.user) return Astro.redirect(next);
+---
+
+<AuthLayout title="Intră în cont" heading="Intră în cont">
+  <AuthForm client:load mode="login" next={next} />
+  <p slot="foot">Nu ai cont? <a href={`/cont/inregistrare${next !== '/cont' ? `?next=${encodeURIComponent(next)}` : ''}`}>Creează unul</a></p>
+</AuthLayout>

@@ -9,7 +9,7 @@
     "check": "astro check"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/node": "^11.1.15",
     "@astrojs/svelte": "^9.1.6",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@fontsource-variable/manrope": "^5.3.0",
@@ -21,7 +21,6 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "pagefind": "^1.6.0",
     "typescript": "^6.0.3"
   }
 }

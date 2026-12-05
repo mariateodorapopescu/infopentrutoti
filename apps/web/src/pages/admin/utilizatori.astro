@@ -1,0 +1,39 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { apiGet } from '@/lib/articles';
+
+interface U { id: number; email: string; name: string; role: 'user' | 'admin'; createdAt: string; lastLoginAt: string | null }
+const { items } = await apiGet<{ items: U[] }>('/api/admin/users', Astro.locals.cookie);
+const me = Astro.locals.user!;
+const date = (d: string | null) => (d ? new Date(d).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' }) : '–');
+---
+
+<AdminLayout title="Utilizatori">
+  <p slot="actions" class="muted">{items.length} conturi</p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th>Nume</th><th>E-mail</th><th>Rol</th><th>Creat</th><th>Ultima conectare</th><th><span class="sr-only">Acțiuni</span></th></tr></thead>
+      <tbody>
+        {items.map((u) => (
+          <tr>
+            <td><strong>{u.name}</strong>{u.id === me.id && <span class="muted"> (tu)</span>}</td>
+            <td>{u.email}</td>
+            <td><span class={`tag ${u.role === 'admin' ? 'tag--pub' : ''}`}>{u.role === 'admin' ? 'Admin' : 'Cititor'}</span></td>
+            <td class="muted">{date(u.createdAt)}</td>
+            <td class="muted">{date(u.lastLoginAt)}</td>
+            <td>
+              {u.id !== me.id && (
+                <div class="acts">
+                  {u.role === 'admin'
+                    ? <button class="btn btn--ghost btn--sm" data-act={`PUT /api/admin/users/${u.id}/role`} data-body='{"role":"user"}' data-confirm={`${u.name} nu va mai avea acces la panou. Continui?`}>Scoate din admini</button>
+                    : <button class="btn btn--ghost btn--sm" data-act={`PUT /api/admin/users/${u.id}/role`} data-body='{"role":"admin"}' data-confirm={`${u.name} va putea edita, publica și șterge articole. Continui?`}>Fă-l admin</button>}
+                  <button class="btn btn--danger btn--sm" data-act={`DELETE /api/admin/users/${u.id}`} data-confirm={`Ștergi definitiv contul lui ${u.name} (${u.email})?`} data-done="Contul a fost șters.">Șterge</button>
+                </div>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</AdminLayout>

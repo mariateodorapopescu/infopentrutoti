@@ -1,31 +1,45 @@
 /**
- * Clientul pentru API (apps/api). Toate funcțiile sunt „tolerante”:
- * dacă API-ul nu e configurat sau nu răspunde, întorc `null`, iar interfața
- * ascunde elegant funcția respectivă. Site-ul nu se strică niciodată din cauza backend-ului.
+ * Clientul pentru API, folosit în browser (componentele Svelte).
+ * Site-ul și API-ul sunt pe același domeniu (nginx în Docker, proxy-ul Vite în dezvoltare),
+ * deci adresele sunt relative („/api/...”) și cookie-ul de sesiune pleacă automat.
+ *
+ * Funcțiile de statistici sunt „tolerante”: dacă API-ul nu răspunde întorc `null`, iar
+ * interfața ascunde elegant funcția respectivă. Cele de cont întorc mesajul de eroare al serverului.
  */
-// PUBLIC_API_URL poate fi o adresă completă (https://api.exemplu.ro) sau „/” când
-// site-ul și API-ul stau pe același domeniu (ca în docker-compose, prin nginx).
-const RAW = import.meta.env.PUBLIC_API_URL ?? '';
-const BASE = RAW.replace(/\/$/, '');
-
-export const apiEnabled = RAW.length > 0;
+export const apiEnabled = true;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T | null> {
-  if (!apiEnabled) return null;
-  const ctrl = new AbortController();
-  const timeout = setTimeout(() => ctrl.abort(), 5000);
   try {
-    const res = await fetch(`${BASE}${path}`, {
+    const res = await fetch(path, {
       ...init,
-      signal: ctrl.signal,
+      signal: AbortSignal.timeout(5000),
       headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
     });
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {
     return null;
-  } finally {
-    clearTimeout(timeout);
+  }
+}
+
+export type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
+
+/** Cerere care întoarce fie datele, fie mesajul de eroare (în română) trimis de API. */
+export async function call<T = unknown>(method: string, path: string, body?: unknown): Promise<Result<T>> {
+  try {
+    const isForm = body instanceof FormData;
+    const res = await fetch(path, {
+      method,
+      headers: body === undefined || isForm ? {} : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+    });
+    const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+    if (res.ok) return { ok: true, data };
+    const error =
+      res.status === 429 ? 'Prea multe încercări. Așteaptă câteva minute și încearcă din nou.' : data.error ?? 'Ceva n-a mers. Încearcă din nou.';
+    return { ok: false, status: res.status, error };
+  } catch {
+    return { ok: false, status: 0, error: 'Serverul nu răspunde. Verifică conexiunea la internet.' };
   }
 }
 
@@ -33,34 +47,25 @@ export interface ArticleStats { slug: string; views: number; helpful: number; no
 export interface PollResult { pollId: string; counts: Record<string, number>; total: number; voted?: string | null }
 export interface PopularItem { slug: string; views: number }
 
+const enc = encodeURIComponent;
+
 export const api = {
-  stats: (slug: string) => request<ArticleStats>(`/api/articles/${encodeURIComponent(slug)}/stats`),
-  view: (slug: string) => request<ArticleStats>(`/api/articles/${encodeURIComponent(slug)}/view`, { method: 'POST' }),
+  stats: (slug: string) => request<ArticleStats>(`/api/articles/${enc(slug)}/stats`),
+  view: (slug: string) => request<ArticleStats>(`/api/articles/${enc(slug)}/view`, { method: 'POST' }),
   feedback: (slug: string, helpful: boolean) =>
-    request<ArticleStats>(`/api/articles/${encodeURIComponent(slug)}/feedback`, {
-      method: 'POST',
-      body: JSON.stringify({ helpful }),
-    }),
+    request<ArticleStats>(`/api/articles/${enc(slug)}/feedback`, { method: 'POST', body: JSON.stringify({ helpful }) }),
   popular: (limit = 4) => request<{ items: PopularItem[] }>(`/api/articles/popular?limit=${limit}`),
-  poll: (id: string) => request<PollResult>(`/api/polls/${encodeURIComponent(id)}`),
-  vote: (id: string, option: string) =>
-    request<PollResult>(`/api/polls/${encodeURIComponent(id)}/vote`, {
-      method: 'POST',
-      body: JSON.stringify({ option }),
-    }),
+  poll: (id: string) => request<PollResult>(`/api/polls/${enc(id)}`),
+  vote: (id: string, option: string) => request<PollResult>(`/api/polls/${enc(id)}/vote`, { method: 'POST', body: JSON.stringify({ option }) }),
   contact: async (body: { name: string; email: string; message: string; website?: string }) => {
-    if (!apiEnabled) return { ok: false as const, error: 'offline' as const };
-    try {
-      const res = await fetch(`${BASE}/api/contact`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (res.status === 429) return { ok: false as const, error: 'rate' as const };
-      if (!res.ok) return { ok: false as const, error: 'invalid' as const };
-      return { ok: true as const };
-    } catch {
-      return { ok: false as const, error: 'offline' as const };
-    }
+    const r = await call('POST', '/api/contact', body);
+    if (r.ok) return { ok: true as const };
+    return { ok: false as const, error: r.status === 429 ? ('rate' as const) : r.status === 0 ? ('offline' as const) : ('invalid' as const) };
   },
 };
+
+/** După conectare ne întoarcem pe pagina de unde a venit utilizatorul, dar NUMAI pe site-ul nostru. */
+export function safeNext(raw: string | null | undefined, fallback = '/cont') {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return fallback;
+  return raw;
+}

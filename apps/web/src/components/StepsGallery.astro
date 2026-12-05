@@ -5,10 +5,9 @@
  * fiecare captură se rotește în 3D și se mărește când ajunge în centru, iar contorul „03 / 17” se actualizează.
  * Fără animații sau pe mobil: un carusel nativ cu scroll-snap (funcționează și cu degetul, și cu tastatura).
  */
-import { Image } from 'astro:assets';
-import type { ImageMetadata } from 'astro';
+import type { Step } from '@/lib/articles';
 
-interface Props { steps: { title: string; text: string; image: ImageMetadata }[]; title: string }
+interface Props { steps: Step[]; title: string }
 const { steps, title } = Astro.props;
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
@@ -28,7 +27,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
         <li class="step" data-step>
           <figure>
             <div class="step__img">
-              <Image src={s.image} alt={`Pasul ${i + 1}: ${s.title}`} widths={[480, 800, 1100]} sizes="(min-width: 900px) 52vw, 86vw" loading="lazy" />
+              <img src={s.image} alt={`Pasul ${i + 1}: ${s.title}`} width="1600" height="900" loading="lazy" decoding="async" />
             </div>
             <figcaption>
               <span class="step__n">{pad(i + 1)}</span>

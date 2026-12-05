@@ -1,0 +1,99 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import ViewsChart from '@/components/admin/ViewsChart.astro';
+import { apiGet } from '@/lib/articles';
+
+interface Dashboard {
+  days: number;
+  series: { day: string; views: number }[];
+  viewsInPeriod: number;
+  viewsAllTime: number;
+  top: { slug: string; title: string | null; views: number }[];
+  articles: { published: number; drafts: number };
+  feedback: { helpful: number; total: number };
+  users: { total: number; recent: number; active: number };
+  unreadMessages: number;
+  polls: { slug: string; question: string; labels: { id: string; label: string }[]; counts: Record<string, number>; total: number }[];
+}
+
+const days = [7, 30, 90].includes(Number(Astro.url.searchParams.get('zile'))) ? Number(Astro.url.searchParams.get('zile')) : 30;
+const s = await apiGet<Dashboard>(`/api/admin/stats?days=${days}`, Astro.locals.cookie);
+const nf = new Intl.NumberFormat('ro-RO');
+const pct = s.feedback.total ? Math.round((s.feedback.helpful / s.feedback.total) * 100) : null;
+const topMax = Math.max(1, ...s.top.map((t) => t.views));
+---
+
+<AdminLayout title="Panou">
+  <nav slot="actions" class="seg" aria-label="Perioada">
+    {[7, 30, 90].map((d) => <a href={`/admin?zile=${d}`} aria-current={d === days ? 'true' : undefined}>{d} zile</a>)}
+  </nav>
+
+  <section class="kpis" aria-label="Pe scurt">
+    <div class="kpi"><span class="kpi__l">Vizualizări, {days} zile</span><strong>{nf.format(s.viewsInPeriod)}</strong><span class="kpi__s">{nf.format(s.viewsAllTime)} de la început</span></div>
+    <div class="kpi"><span class="kpi__l">Articole publicate</span><strong>{s.articles.published}</strong><span class="kpi__s">{s.articles.drafts} {s.articles.drafts === 1 ? 'ciornă' : 'ciorne'}</span></div>
+    <div class="kpi"><span class="kpi__l">Utilizatori</span><strong>{s.users.total}</strong><span class="kpi__s">{s.users.recent} noi, {s.users.active} activi (30 zile)</span></div>
+    <div class="kpi"><span class="kpi__l">„Ți-a fost util?”</span><strong>{pct === null ? '–' : `${pct}%`}</strong><span class="kpi__s">{s.feedback.total} răspunsuri</span></div>
+    <a class="kpi kpi--link" href="/admin/mesaje"><span class="kpi__l">Mesaje necitite</span><strong>{s.unreadMessages}</strong><span class="kpi__s">Deschide inboxul</span></a>
+  </section>
+
+  <section class="panel">
+    <h2>Vizualizări pe zi</h2>
+    <ViewsChart series={s.series} />
+  </section>
+
+  <div class="two">
+    <section class="panel">
+      <h2>Cele mai citite, {days} zile</h2>
+      {s.top.length ? (
+        <ol class="top">
+          {s.top.map((t) => (
+            <li>
+              <a href={`/articole/${t.slug}`} target="_blank" rel="noopener">{t.title ?? t.slug}</a>
+              <span class="top__bar"><span style={`width:${(t.views / topMax) * 100}%`}></span></span>
+              <span class="top__n">{nf.format(t.views)}</span>
+            </li>
+          ))}
+        </ol>
+      ) : <p class="empty">Încă nu există vizualizări în această perioadă.</p>}
+    </section>
+
+    <section class="panel">
+      <h2>Sondaje</h2>
+      {s.polls.length ? s.polls.map((p) => (
+        <div class="poll">
+          <p><strong>{p.question}</strong> <span class="muted">({p.total} voturi)</span></p>
+          <ul>
+            {p.labels.map((o) => {
+              const n = p.counts[o.id] ?? 0;
+              const w = p.total ? Math.round((n / p.total) * 100) : 0;
+              return <li><span class="poll__l">{o.label}</span><span class="top__bar"><span style={`width:${w}%`}></span></span><span class="top__n">{w}% · {n}</span></li>;
+            })}
+          </ul>
+        </div>
+      )) : <p class="empty">Niciun articol nu are sondaj.</p>}
+    </section>
+  </div>
+</AdminLayout>
+
+<style>
+  .seg { display: inline-flex; border: 1px solid var(--ink-3); border-radius: 0.6rem; overflow: hidden; }
+  .seg a { padding: 0.45rem 0.8rem; text-decoration: none; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+  .seg a + a { border-left: 1px solid var(--ink-3); }
+  .seg a[aria-current] { background: var(--ink-3); color: var(--paper); }
+  .kpis { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+  .kpi { display: grid; gap: 0.2rem; padding: 1rem 1.1rem; border: 1px solid var(--ink-3); border-radius: 0.9rem; background: var(--ink-2); text-decoration: none; }
+  .kpi__l { font-size: 0.8rem; color: var(--muted); }
+  .kpi strong { font: 800 1.9rem/1.15 var(--font-display); font-variant-numeric: tabular-nums; }
+  .kpi__s { font-size: 0.8rem; color: var(--muted); }
+  .kpi--link:hover { border-color: var(--muted); }
+  .two { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+  .top { list-style: none; padding: 0; display: grid; gap: 0.7rem; }
+  .top li, .poll li { display: grid; grid-template-columns: minmax(0, 1fr) 6rem 4.5rem; align-items: center; gap: 0.8rem; font-size: 0.9rem; }
+  .top a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+  .top a:hover { text-decoration: underline; }
+  .top__bar { height: 6px; border-radius: 3px; background: var(--ink-3); overflow: hidden; }
+  .top__bar span { display: block; height: 100%; border-radius: 3px; background: var(--volt); }
+  .top__n { text-align: right; font: 600 0.8rem var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .poll + .poll { margin-top: 1.2rem; }
+  .poll ul { list-style: none; padding: 0; display: grid; gap: 0.5rem; margin-top: 0.6rem; }
+</style>

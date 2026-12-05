@@ -1,21 +1,20 @@
 ---
-import type { Article } from '@/lib/articles';
-import { categoryOf, readingMinutes, urlOf } from '@/lib/articles';
+import { categoryOf, urlOf, type ArticleSummary } from '@/lib/articles';
 
-interface Props { article: Article; index?: number; size?: 'lg' | 'md' }
+interface Props { article: ArticleSummary; index?: number; size?: 'lg' | 'md' }
 const { article, index = 0, size = 'md' } = Astro.props;
 const cat = categoryOf(article);
-const minutes = readingMinutes(article.body);
+const minutes = article.readingMinutes;
 ---
 
 <article class={`card card--${size}`} style={`--cat:${cat.color}`} data-reveal="tilt" data-delay={(index % 3) * 0.08} data-tilt>
-  <a href={urlOf(article)} class="card__link" data-pagefind-ignore>
+  <a href={urlOf(article)} class="card__link">
     <div class="card__top">
       <span class="chip" title={cat.title}>{cat.short}</span>
       <span class="card__min">{minutes} min</span>
     </div>
-    <h3>{article.data.title}</h3>
-    <p class="card__desc">{article.data.description}</p>
+    <h3>{article.title}</h3>
+    <p class="card__desc">{article.description}</p>
     <span class="card__cta">Citește <i aria-hidden="true">→</i></span>
   </a>
 </article>

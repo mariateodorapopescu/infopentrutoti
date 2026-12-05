@@ -4,13 +4,11 @@ import ArticleCard from '@/components/ArticleCard.astro';
 import { getByCategory } from '@/lib/articles';
 import { CATEGORIES, CATEGORY_KEYS, type CategoryKey } from '@/data/site';
 
-// getStaticPaths spune lui Astro ce pagini să genereze la build: câte una pe categorie
-export function getStaticPaths() {
-  return CATEGORY_KEYS.map((cat) => ({ params: { cat } }));
-}
-
+// pagina se construiește la fiecare cerere; o categorie necunoscută primește 404
 const key = Astro.params.cat as CategoryKey;
+if (!CATEGORY_KEYS.includes(key)) return Astro.rewrite('/404');
 const cat = CATEGORIES[key];
+Astro.response.headers.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
 const list = (await getByCategory())[key];
 const others = Object.values(CATEGORIES).filter((c) => c.key !== key);
 ---

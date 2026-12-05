@@ -1,0 +1,73 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { apiGet } from '@/lib/articles';
+
+interface Upload { id: number; url: string; originalName: string; mime: string; size: number; createdAt: string }
+const { items } = await apiGet<{ items: Upload[] }>('/api/admin/uploads', Astro.locals.cookie);
+const kb = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`);
+---
+
+<AdminLayout title="Imagini">
+  <form slot="actions" class="up" data-upload>
+    <label class="btn">Încarcă imagini<input type="file" name="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="sr-only" /></label>
+  </form>
+  <p class="muted">JPEG, PNG, WebP sau GIF, maximum 5 MB fiecare. Copiază adresa și folosește-o în text: <code>![descriere](/uploads/...)</code></p>
+
+  {items.length ? (
+    <ul class="grid">
+      {items.map((u) => (
+        <li class="im">
+          <a href={u.url} target="_blank" rel="noopener"><img src={u.url} alt={u.originalName} loading="lazy" /></a>
+          <div class="im__meta">
+            <span class="im__name" title={u.originalName}>{u.originalName}</span>
+            <span class="muted">{kb(u.size)}</span>
+          </div>
+          <div class="im__acts">
+            <button class="btn btn--ghost btn--sm" type="button" data-copy={u.url}>Copiază adresa</button>
+            <button class="btn btn--danger btn--sm" type="button" data-act={`DELETE /api/admin/uploads/${u.id}`} data-confirm={`Ștergi „${u.originalName}”? Articolele care o folosesc vor rămâne fără imagine.`} data-done="Imaginea a fost ștearsă.">Șterge</button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  ) : <p class="empty">Nicio imagine încărcată încă.</p>}
+</AdminLayout>
+
+<script>
+  import { call } from '@/lib/api';
+  import { say } from '@/scripts/admin';
+
+  const input = document.querySelector<HTMLInputElement>('[data-upload] input')!;
+  input.addEventListener('change', async () => {
+    const files = [...(input.files ?? [])];
+    let ok = 0;
+    for (const file of files) {
+      say(`Se încarcă ${file.name}…`);
+      const form = new FormData();
+      form.append('file', file);
+      const r = await call('POST', '/api/admin/uploads', form);
+      if (!r.ok) { say(`${file.name}: ${r.error}`, true); return; }
+      ok++;
+    }
+    sessionStorage.setItem('adm-flash', ok === 1 ? 'Imaginea a fost încărcată.' : `${ok} imagini încărcate.`);
+    location.reload();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(b.dataset.copy!);
+      say(`Adresa ${b.dataset.copy} a fost copiată.`);
+    }),
+  );
+</script>
+
+<style>
+  .grid { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
+  .im { display: grid; gap: 0.6rem; padding: 0.6rem; border: 1px solid var(--ink-3); border-radius: 0.8rem; background: var(--ink-2); }
+  .im img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0.5rem; }
+  .im__meta { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.82rem; }
+  .im__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .im__acts { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .up label { cursor: pointer; }
+  .up:focus-within .btn { outline: 3px solid var(--volt); outline-offset: 3px; }
+  code { font: 0.85rem var(--font-mono); }
+</style>

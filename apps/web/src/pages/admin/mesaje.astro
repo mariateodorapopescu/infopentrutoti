@@ -1,0 +1,43 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { apiGet } from '@/lib/articles';
+
+interface Msg { id: number; name: string; email: string; message: string; readAt: string | null; createdAt: string }
+const { items } = await apiGet<{ items: Msg[] }>('/api/admin/messages', Astro.locals.cookie);
+const when = (d: string) => new Date(d).toLocaleString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+---
+
+<AdminLayout title="Mesaje">
+  <p slot="actions" class="muted">{items.filter((m) => !m.readAt).length} necitite din {items.length}</p>
+  {items.length ? (
+    <ul class="inbox">
+      {items.map((m) => (
+        <li class={`msg ${m.readAt ? '' : 'msg--new'}`}>
+          <div class="msg__head">
+            <strong>{m.name}</strong>
+            <a href={`mailto:${m.email}?subject=${encodeURIComponent('Re: mesajul tău pe Info pentru toți')}`}>{m.email}</a>
+            <span class="muted">{when(m.createdAt)}</span>
+            {!m.readAt && <span class="tag tag--pub">Nou</span>}
+          </div>
+          <p class="msg__body">{m.message}</p>
+          <div class="acts">
+            <a class="btn btn--sm" href={`mailto:${m.email}?subject=${encodeURIComponent('Re: mesajul tău pe Info pentru toți')}`}>Răspunde pe e-mail</a>
+            {m.readAt
+              ? <button class="btn btn--ghost btn--sm" data-act={`POST /api/admin/messages/${m.id}/unread`}>Marchează necitit</button>
+              : <button class="btn btn--ghost btn--sm" data-act={`POST /api/admin/messages/${m.id}/read`}>Marchează citit</button>}
+            <button class="btn btn--danger btn--sm" data-act={`DELETE /api/admin/messages/${m.id}`} data-confirm={`Ștergi mesajul de la ${m.name}?`} data-done="Mesajul a fost șters.">Șterge</button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  ) : <p class="empty">Niciun mesaj încă. Mesajele din pagina Contact apar aici.</p>}
+</AdminLayout>
+
+<style>
+  .inbox { list-style: none; padding: 0; display: grid; gap: 0.8rem; }
+  .msg { display: grid; gap: 0.7rem; padding: 1.1rem; border: 1px solid var(--ink-3); border-left: 3px solid var(--ink-3); border-radius: 0.8rem; background: var(--ink-2); }
+  .msg--new { border-left-color: var(--volt); }
+  .msg__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1rem; font-size: 0.9rem; }
+  .msg__body { white-space: pre-wrap; max-width: 70ch; }
+  .acts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+</style>

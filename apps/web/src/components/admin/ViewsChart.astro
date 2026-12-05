@@ -1,0 +1,67 @@
+---
+/**
+ * Graficul „vizualizări pe zi”: bare verticale desenate în SVG, pe server (zero JavaScript).
+ * O singură serie, deci o singură culoare și fără legendă (titlul spune ce e).
+ * Fiecare bară are <title> (tooltip la hover și text pentru cititoarele de ecran), iar sub grafic
+ * există aceleași date ca tabel, pentru cine nu poate citi graficul.
+ */
+interface Props { series: { day: string; views: number }[] }
+const { series } = Astro.props;
+
+const W = 720, H = 220, padL = 36, padB = 26, padT = 10;
+const max = Math.max(1, ...series.map((d) => d.views));
+// o scară „rotundă” (1, 2, 5, 10, 20, 50...), ca liniile de ghidaj să cadă pe valori ușor de citit
+// vizualizările sunt numere întregi, așa că pasul axei e cel puțin 1 (fără 0,5)
+const step = (() => { const raw = Math.max(1, max / 4); const p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 5, 10].map((m) => m * p).find((s) => s >= raw) ?? raw; })();
+const top = Math.max(step, Math.ceil(max / step) * step);
+const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step);
+const plotW = W - padL, plotH = H - padB - padT;
+const band = plotW / series.length;
+const barW = Math.max(2, band - 2); // 2px spațiu între bare
+const y = (v: number) => padT + plotH - (v / top) * plotH;
+const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' });
+const labelEvery = Math.ceil(series.length / 8);
+---
+
+<figure class="vc">
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="vc-t">
+    <title id="vc-t">Vizualizări pe zi, ultimele {series.length} zile</title>
+    {ticks.map((t) => (
+      <g>
+        <line x1={padL} x2={W} y1={y(t)} y2={y(t)} class="vc__grid" />
+        <text x={padL - 8} y={y(t)} class="vc__ax" text-anchor="end" dominant-baseline="middle">{t}</text>
+      </g>
+    ))}
+    {series.map((d, i) => {
+      const h = Math.max(0, y(0) - y(d.views));
+      const x = padL + i * band + 1;
+      return (
+        <g class="vc__bar">
+          {/* zonă de hover mai mare decât bara, pe toată înălțimea */}
+          <rect x={padL + i * band} y={padT} width={band} height={plotH} class="vc__hit"><title>{fmtDay(d.day)}: {d.views} {d.views === 1 ? 'vizualizare' : 'vizualizări'}</title></rect>
+          {h > 0 && <path d={`M${x},${y(0)} v${-(h - Math.min(4, h))} q0,${-Math.min(4, h)} ${Math.min(4, barW / 2)},${-Math.min(4, h)} h${barW - 2 * Math.min(4, barW / 2)} q${Math.min(4, barW / 2)},0 ${Math.min(4, barW / 2)},${Math.min(4, h)} v${h - Math.min(4, h)} z`} class="vc__fill" />}
+          {i % labelEvery === 0 && <text x={x + barW / 2} y={H - 6} class="vc__ax" text-anchor="middle">{fmtDay(d.day)}</text>}
+        </g>
+      );
+    })}
+    <line x1={padL} x2={W} y1={y(0)} y2={y(0)} class="vc__base" />
+  </svg>
+  <details class="vc__tbl">
+    <summary>Vezi datele ca tabel</summary>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Zi</th><th class="num">Vizualizări</th></tr></thead>
+      <tbody>{[...series].reverse().map((d) => <tr><td>{fmtDay(d.day)}</td><td class="num">{d.views}</td></tr>)}</tbody></table></div>
+  </details>
+</figure>
+
+<style>
+  .vc svg { width: 100%; height: auto; overflow: visible; }
+  .vc__grid { stroke: var(--ink-3); stroke-width: 1; }
+  .vc__base { stroke: var(--muted); stroke-width: 1; }
+  .vc__ax { fill: var(--muted); font: 500 11px var(--font-mono); }
+  .vc__fill { fill: var(--volt); }
+  .vc__hit { fill: transparent; }
+  .vc__bar:hover .vc__hit { fill: color-mix(in oklab, var(--paper) 6%, transparent); }
+  .vc__tbl { margin-top: 0.75rem; font-size: 0.85rem; color: var(--muted); }
+  .vc__tbl summary { cursor: pointer; }
+  .vc__tbl .tbl-wrap { margin-top: 0.6rem; max-height: 16rem; overflow: auto; }
+</style>

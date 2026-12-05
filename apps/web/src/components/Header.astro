@@ -27,6 +27,11 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWit
       <kbd>Ctrl K</kbd>
     </button>
 
+    <a class="acct" href="/cont" aria-current={path.startsWith('/cont') || path.startsWith('/admin') ? 'page' : undefined}>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <span class="acct__label">Cont</span>
+    </a>
+
     <button class="burger" type="button" aria-expanded="false" aria-controls="mnav" data-burger>
       <span class="sr-only">Meniu</span>
       <span aria-hidden="true"></span><span aria-hidden="true"></span>
@@ -42,6 +47,9 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWit
           </a>
         </li>
       ))}
+      <li style={`--i:${NAV.length}`}>
+        <a href="/cont"><span class="mnav__n">0{NAV.length + 1}</span>Contul meu</a>
+      </li>
     </ul>
   </nav>
 </header>
@@ -84,6 +92,8 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWit
   }
   .search-btn:hover { border-color: var(--volt); }
   .search-btn__label { font-size: 0.9rem; font-weight: 600; }
+  .acct { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.55rem 0.4rem; text-decoration: none; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+  .acct:hover, .acct[aria-current='page'] { color: var(--paper); }
   kbd { font-size: 0.7rem; padding: 0.15rem 0.45rem; border-radius: 0.4rem; background: var(--ink-3); color: var(--muted); }
 
   .burger { display: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid var(--ink-3); background: var(--ink-2); position: relative; }
@@ -105,7 +115,7 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWit
   @keyframes mnav-in { from { opacity: 0; transform: translateY(40px) rotate(4deg); } }
 
   @media (max-width: 760px) {
-    .nav, .search-btn__label, kbd { display: none; }
+    .nav, .search-btn__label, kbd, .acct__label { display: none; }
     .burger { display: block; }
     .search-btn { padding: 0.65rem; }
   }

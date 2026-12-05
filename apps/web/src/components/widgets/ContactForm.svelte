@@ -4,7 +4,7 @@
   Câmpul ascuns „website” e un honeypot: oamenii nu-l văd, roboții de spam îl completează.
 -->
 <script lang="ts">
-  import { api, apiEnabled } from '@/lib/api';
+  import { api } from '@/lib/api';
 
   let name = $state('');
   let email = $state('');
@@ -56,10 +56,10 @@
   </button>
 
   <p class="cf__status" role="status" aria-live="polite">
-    {#if status === 'ok'}✅ Mesajul a fost trimis. Îți răspund cât de repede pot!
-    {:else if status === 'rate'}⏳ Ai trimis mai multe mesaje la rând. Încearcă din nou peste câteva minute.
-    {:else if status === 'error'}❌ Ceva n-a mers. Verifică datele și mai încearcă o dată.
-    {:else if status === 'offline'}📡 Serverul nu e disponibil acum{apiEnabled ? '' : ' (API-ul nu e configurat)'}. Scrie-mi pe LinkedIn sau GitHub.{/if}
+    {#if status === 'ok'}Mesajul a fost trimis. Îți răspund cât de repede pot!
+    {:else if status === 'rate'}Ai trimis mai multe mesaje la rând. Încearcă din nou peste câteva minute.
+    {:else if status === 'error'}Ceva n-a mers. Verifică datele și mai încearcă o dată.
+    {:else if status === 'offline'}Serverul nu e disponibil acum. Scrie-mi pe LinkedIn sau GitHub.{/if}
   </p>
 </form>
 

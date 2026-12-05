@@ -1,0 +1,13 @@
+---
+import AuthLayout from '@/layouts/AuthLayout.astro';
+import AuthForm from '@/components/account/AuthForm.svelte';
+import { safeNext } from '@/lib/api';
+
+const next = safeNext(Astro.url.searchParams.get('next'));
+if (Astro.locals.user) return Astro.redirect(next);
+---
+
+<AuthLayout title="Creează un cont" heading="Creează un cont" lead="Gratuit. Îți cerem doar un nume, un e-mail și o parolă.">
+  <AuthForm client:load mode="register" next={next} />
+  <p slot="foot">Ai deja cont? <a href="/cont/autentificare">Intră în cont</a></p>
+</AuthLayout>

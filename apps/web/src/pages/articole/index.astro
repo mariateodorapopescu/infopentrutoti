@@ -5,6 +5,7 @@ import { getByCategory } from '@/lib/articles';
 import { CATEGORIES } from '@/data/site';
 
 const groups = await getByCategory();
+Astro.response.headers.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
 const total = Object.values(groups).flat().length;
 ---
 

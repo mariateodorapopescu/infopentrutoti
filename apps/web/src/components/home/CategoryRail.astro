@@ -5,9 +5,10 @@
  * (panourile trec prin fața ta, cu o ușoară rotație 3D). Pe mobil: listă verticală normală.
  */
 import { CATEGORIES } from '@/data/site';
-import { getByCategory, urlOf } from '@/lib/articles';
+import { getByCategory, urlOf, type ArticleSummary } from '@/lib/articles';
 
-const groups = await getByCategory();
+interface Props { articles: ArticleSummary[] }
+const groups = await getByCategory(Astro.props.articles);
 const cats = Object.values(CATEGORIES);
 ---
 
@@ -28,7 +29,7 @@ const cats = Object.values(CATEGORIES);
               <p class="panel__tag">{c.tagline}</p>
               <ul>
                 {groups[c.key].map((a) => (
-                  <li><a href={urlOf(a)}><span>{a.data.title}</span><i aria-hidden="true">→</i></a></li>
+                  <li><a href={urlOf(a)}><span>{a.title}</span><i aria-hidden="true">→</i></a></li>
                 ))}
               </ul>
             </div>

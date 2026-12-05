@@ -1,9 +1,8 @@
 ---
 /**
- * Căutare full-text cu Pagefind.
- * Pagefind indexează HTML-ul generat DUPĂ build (vezi scriptul "build" din package.json)
- * și creează un index static, împărțit în bucăți mici. Căutarea rulează 100% în browser,
- * fără server și fără bază de date — rapid și gratuit de găzduit.
+ * Căutarea în articole, prin API (GET /api/search?q=...).
+ * Articolele stau acum în PostgreSQL și se pot schimba oricând din /admin, deci căutăm direct
+ * în baza de date (fără diacritice: „functii” găsește și „funcții”), nu într-un index generat la build.
  */
 ---
 
@@ -39,54 +38,68 @@
 </style>
 
 <script>
-  type PagefindResult = { data: () => Promise<{ url: string; excerpt: string; meta: { title?: string } }> };
-  type Pagefind = { search: (q: string) => Promise<{ results: PagefindResult[] }>; init?: () => Promise<void> };
+  interface Hit { slug: string; title: string; description: string; excerpt: string }
 
   const dlg = document.querySelector<HTMLDialogElement>('[data-search]')!;
   const input = dlg.querySelector<HTMLInputElement>('[data-q]')!;
   const list = dlg.querySelector<HTMLOListElement>('[data-results]')!;
   const status = dlg.querySelector<HTMLElement>('[data-status]')!;
-  let pf: Pagefind | null = null;
 
-  async function load(): Promise<Pagefind | null> {
-    if (pf) return pf;
-    try {
-      // fișierul există doar după `npm run build` (îl generează Pagefind)
-      const url = '/pagefind/pagefind.js';
-      pf = (await import(/* @vite-ignore */ url)) as Pagefind;
-      await pf.init?.();
-    } catch {
-      status.textContent = 'Indexul de căutare apare după „npm run build” (în modul dev nu există).';
-    }
-    return pf;
-  }
-
-  const open = () => { dlg.showModal(); input.focus(); load(); };
+  const open = () => { dlg.showModal(); input.focus(); };
   document.querySelectorAll('[data-open-search]').forEach((b) => b.addEventListener('click', open));
   addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); }
   });
 
+  // evidențiază cuvintele căutate; textul e pus cu textContent (nu innerHTML), deci nu poate injecta HTML
+  const fold = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function highlight(el: HTMLElement, text: string, words: string[]) {
+    const f = fold(text);
+    let i = 0;
+    while (i < text.length) {
+      let best = -1, len = 0;
+      for (const w of words) {
+        const at = f.indexOf(w, i);
+        if (at !== -1 && (best === -1 || at < best)) { best = at; len = w.length; }
+      }
+      if (best === -1) { el.append(text.slice(i)); break; }
+      el.append(text.slice(i, best));
+      const m = document.createElement('mark');
+      m.textContent = text.slice(best, best + len);
+      el.append(m);
+      i = best + len;
+    }
+  }
+
   let timer: number | undefined;
+  let ctrl: AbortController | null = null;
   input.addEventListener('input', () => {
     clearTimeout(timer);
     timer = window.setTimeout(async () => {
       const q = input.value.trim();
       list.replaceChildren();
       if (q.length < 2) { status.textContent = 'Scrie cel puțin 2 litere.'; return; }
-      const engine = await load();
-      if (!engine) return;
-      const { results } = await engine.search(q);
-      const data = await Promise.all(results.slice(0, 8).map((r) => r.data()));
-      status.textContent = data.length ? `${results.length} rezultate pentru „${q}”` : `Niciun rezultat pentru „${q}”.`;
-      for (const d of data) {
+      ctrl?.abort();
+      ctrl = new AbortController();
+      let items: Hit[] = [];
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal });
+        items = ((await res.json()) as { items: Hit[] }).items ?? [];
+      } catch (err) {
+        if ((err as Error).name === 'AbortError') return;
+        status.textContent = 'Căutarea nu răspunde acum. Încearcă din nou.';
+        return;
+      }
+      const words = fold(q).split(/\s+/).filter((w) => w.length >= 2);
+      status.textContent = items.length ? `${items.length} ${items.length === 1 ? 'rezultat' : 'rezultate'} pentru „${q}”` : `Niciun rezultat pentru „${q}”.`;
+      for (const d of items) {
         const li = document.createElement('li');
         const a = document.createElement('a');
-        a.href = d.url.replace(/\.html$/, '');
+        a.href = `/articole/${d.slug}`;
         const t = document.createElement('strong');
-        t.textContent = d.meta.title ?? d.url;
+        highlight(t, d.title, words);
         const ex = document.createElement('span');
-        ex.innerHTML = d.excerpt; // Pagefind returnează doar text + <mark>, generat din propriul nostru conținut
+        highlight(ex, d.description, words);
         a.append(t, ex);
         li.append(a);
         list.append(li);

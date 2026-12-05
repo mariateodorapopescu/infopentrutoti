@@ -1,30 +1,21 @@
 ---
-import { render } from 'astro:content';
-import { Image } from 'astro:assets';
 import Base from '@/layouts/Base.astro';
 import StepsGallery from '@/components/StepsGallery.astro';
 import Feedback from '@/components/widgets/Feedback.svelte';
 import Poll from '@/components/widgets/Poll.svelte';
 import Lab from '@/components/labs/Lab.svelte';
-import { getArticles, categoryOf, readingMinutes, urlOf, type Article } from '@/lib/articles';
+import { categoryOf, getArticle, urlOf } from '@/lib/articles';
 import { SITE } from '@/data/site';
 
-// O pagină statică pentru fiecare articol din colecție
-export async function getStaticPaths() {
-  const articles = await getArticles();
-  return articles.map((article, i) => ({
-    params: { slug: article.id },
-    props: { article, prev: articles[i - 1] ?? null, next: articles[i + 1] ?? null },
-  }));
-}
+// Pagina se construiește la fiecare cerere, din API. Un articol retras din /admin dă 404 imediat.
+const d = await getArticle(Astro.params.slug ?? '');
+if (!d) return Astro.rewrite('/404');
+Astro.response.headers.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
 
-interface Props { article: Article; prev: Article | null; next: Article | null }
-const { article, prev, next } = Astro.props;
-const { Content, headings } = await render(article);
-const cat = categoryOf(article);
-const minutes = readingMinutes(article.body);
-const toc = headings.filter((h) => h.depth === 2);
-const d = article.data;
+const { prev, next } = d;
+const cat = categoryOf(d);
+const minutes = d.readingMinutes;
+const toc = d.toc;
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -34,39 +25,40 @@ const jsonLd = {
   inLanguage: 'ro',
   author: { '@type': 'Person', name: SITE.author },
   publisher: { '@type': 'Organization', name: SITE.name },
-  url: new URL(urlOf(article), Astro.site).toString(),
+  url: new URL(urlOf(d), Astro.site).toString(),
   timeRequired: `PT${minutes}M`,
+  ...(d.publishedAt ? { datePublished: d.publishedAt, dateModified: d.updatedAt } : {}),
 };
 ---
 
 <Base title={d.title} description={d.description} accent={cat.color} type="article" jsonLd={jsonLd}>
   <div class="progress" aria-hidden="true"><span data-progress></span></div>
 
-  <article class="art" data-pagefind-body>
+  <article class="art">
     <header class="art__head wrap">
       <span class="art__n" aria-hidden="true" data-parallax="0.35">{cat.index}</span>
-      <nav class="art__crumbs" aria-label="Breadcrumb" data-pagefind-ignore>
+      <nav class="art__crumbs" aria-label="Breadcrumb">
         <a href="/articole">Articole</a> <span aria-hidden="true">/</span>
         <a class="chip" href={`/categorii/${cat.key}`}>{cat.title}</a>
       </nav>
       <h1 data-reveal="clip">{d.title}</h1>
       <p class="art__lead" data-reveal="up" data-delay="0.15">{d.description}</p>
-      <p class="art__meta" data-pagefind-ignore>
+      <p class="art__meta">
         <span>{minutes} min de citit</span>
         {d.lab && <span>cu laborator interactiv</span>}
         {d.steps && <span>{d.steps.length} pași ilustrați</span>}
       </p>
     </header>
 
-    {d.cover && (
+    {d.coverUrl && (
       <figure class="art__cover wrap" data-cover>
-        <Image src={d.cover} alt="" widths={[640, 1100, 1400]} sizes="(min-width: 76rem) 76rem, 100vw" loading="eager" />
+        <img src={d.coverUrl} alt="" width="1400" height="788" fetchpriority="high" decoding="async" />
       </figure>
     )}
 
     <div class="art__body wrap">
       {toc.length > 2 && (
-        <aside class="toc" data-pagefind-ignore>
+        <aside class="toc">
           <p class="eyebrow">Cuprins</p>
           <ol>
             {toc.map((h) => <li><a href={`#${h.slug}`} data-toc={h.slug}>{h.text}</a></li>)}
@@ -74,7 +66,8 @@ const jsonLd = {
         </aside>
       )}
       <div class="prose" data-prose>
-        <Content />
+        {/* HTML generat de API din Markdown și curățat acolo (sanitize-html), deci sigur de inserat */}
+        <Fragment set:html={d.bodyHtml} />
       </div>
     </div>
   </article>
@@ -82,7 +75,7 @@ const jsonLd = {
   {d.steps && <StepsGallery steps={d.steps} title={d.title} />}
 
   {(d.poll || d.lab) && (
-    <section class="extra wrap" aria-label="Interactiv" data-pagefind-ignore>
+    <section class="extra wrap" aria-label="Interactiv">
       {d.poll && <Poll client:visible poll={d.poll} />}
       {d.lab && (
         <div class="lab-wrap">
@@ -94,15 +87,15 @@ const jsonLd = {
     </section>
   )}
 
-  <section class="wrap end" data-pagefind-ignore>
-    <Feedback client:idle slug={article.id} />
+  <section class="wrap end">
+    <Feedback client:idle slug={d.slug} />
 
     <nav class="pn" aria-label="Articolul anterior și următor">
       {prev ? (
-        <a href={urlOf(prev)} class="pn__a pn__a--prev"><span class="eyebrow">← Anterior</span><strong>{prev.data.title}</strong></a>
+        <a href={urlOf(prev)} class="pn__a pn__a--prev"><span class="eyebrow">← Anterior</span><strong>{prev.title}</strong></a>
       ) : <span />}
       {next && (
-        <a href={urlOf(next)} class="pn__a pn__a--next"><span class="eyebrow">Următorul →</span><strong>{next.data.title}</strong></a>
+        <a href={urlOf(next)} class="pn__a pn__a--next"><span class="eyebrow">Următorul →</span><strong>{next.title}</strong></a>
       )}
     </nav>
   </section>

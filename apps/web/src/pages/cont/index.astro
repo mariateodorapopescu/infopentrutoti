@@ -1,0 +1,12 @@
+---
+import AuthLayout from '@/layouts/AuthLayout.astro';
+import AccountPanel from '@/components/account/AccountPanel.svelte';
+
+// middleware-ul (src/middleware.ts) a verificat deja sesiunea; aici user-ul sigur există
+const user = Astro.locals.user!;
+const since = new Date(user.createdAt).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
+---
+
+<AuthLayout title="Contul meu" heading={`Salut, ${user.name}`} lead={`${user.email} · cont creat pe ${since}`}>
+  <AccountPanel client:load isAdmin={user.role === 'admin'} />
+</AuthLayout>

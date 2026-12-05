@@ -1,0 +1,103 @@
+---
+/**
+ * Scheletul panoului de administrare. Intenționat sobru: e o unealtă de lucru, nu o vitrină.
+ * Fără animații de scroll, tabele dense, acțiunile la îndemână, aceleași culori ca site-ul.
+ * Accesul e verificat de src/middleware.ts (doar administratori) ȘI de API la fiecare cerere.
+ */
+import '@/styles/global.css';
+import { SITE } from '@/data/site';
+
+interface Props { title: string; actions?: boolean }
+const { title } = Astro.props;
+const user = Astro.locals.user!;
+const path = Astro.url.pathname;
+const NAV = [
+  { href: '/admin', label: 'Panou' },
+  { href: '/admin/articole', label: 'Articole' },
+  { href: '/admin/imagini', label: 'Imagini' },
+  { href: '/admin/mesaje', label: 'Mesaje' },
+  { href: '/admin/utilizatori', label: 'Utilizatori' },
+];
+const active = (href: string) => (href === '/admin' ? path === '/admin' : path.startsWith(href));
+---
+
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} · Admin · {SITE.name}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="adm">
+    <a class="skip-link" href="#continut">Sari la conținut</a>
+    <aside class="adm__side">
+      <a href="/admin" class="adm__brand">{SITE.short}<span>admin</span></a>
+      <nav aria-label="Administrare">
+        <ul>
+          {NAV.map((l) => <li><a href={l.href} aria-current={active(l.href) ? 'page' : undefined}>{l.label}</a></li>)}
+        </ul>
+      </nav>
+      <div class="adm__me">
+        <span>{user.name}</span>
+        <a href="/cont">Contul meu</a>
+        <a href="/">Vezi site-ul</a>
+      </div>
+    </aside>
+    <main id="continut" class="adm__main">
+      <header class="adm__head">
+        <h1>{title}</h1>
+        <div class="adm__actions"><slot name="actions" /></div>
+      </header>
+      <p class="adm__toast" role="status" aria-live="polite" data-toast hidden></p>
+      <slot />
+    </main>
+    <script>
+      import '@/scripts/admin';
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  .adm { display: grid; min-height: 100dvh; grid-template-columns: 14rem minmax(0, 1fr); font-size: 0.95rem; line-height: 1.5; }
+  @media (max-width: 760px) { .adm { grid-template-columns: 1fr; } }
+  .adm__side { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 2rem; padding: 1.5rem 1.1rem; border-right: 1px solid var(--ink-3); background: var(--ink-2); }
+  @media (max-width: 760px) { .adm__side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.2rem; border-right: 0; border-bottom: 1px solid var(--ink-3); } }
+  .adm__brand { font: 800 1.15rem var(--font-display); text-decoration: none; letter-spacing: -0.02em; }
+  .adm__brand span { margin-left: 0.4rem; font: 600 0.72rem var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .adm__side ul { list-style: none; padding: 0; display: grid; gap: 0.15rem; }
+  @media (max-width: 760px) { .adm__side ul { display: flex; flex-wrap: wrap; } }
+  .adm__side nav a { display: block; padding: 0.5rem 0.7rem; border-radius: 0.5rem; text-decoration: none; color: var(--muted); font-weight: 600; }
+  .adm__side nav a:hover { color: var(--paper); background: var(--ink-3); }
+  .adm__side nav a[aria-current='page'] { color: var(--ink); background: var(--volt); }
+  .adm__me { margin-top: auto; display: grid; gap: 0.3rem; font-size: 0.85rem; color: var(--muted); }
+  @media (max-width: 760px) { .adm__me { margin: 0; display: flex; gap: 1rem; } }
+  .adm__me span { color: var(--paper); font-weight: 700; }
+  .adm__main { padding: clamp(1.25rem, 3vw, 2.5rem); display: grid; align-content: start; gap: 1.5rem; min-width: 0; }
+  .adm__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+  .adm__head h1 { font: 800 var(--step-2) var(--font-display); letter-spacing: -0.02em; }
+  .adm__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .adm__toast { padding: 0.7rem 1rem; border-radius: 0.6rem; background: var(--ink-3); font-weight: 600; }
+  .adm__toast.is-err { background: color-mix(in oklab, var(--coral) 25%, var(--ink-2)); }
+
+  .adm .btn { padding: 0.6em 1.1em; border-radius: 0.55rem; font-size: 0.9rem; }
+  .btn--sm { padding: 0.35em 0.7em !important; font-size: 0.82rem !important; }
+  .btn--danger { background: transparent; color: var(--coral); border: 1px solid color-mix(in oklab, var(--coral) 50%, transparent); }
+  .btn--danger:hover { background: var(--coral); color: var(--ink); box-shadow: none; }
+
+  .panel { border: 1px solid var(--ink-3); border-radius: 0.9rem; background: var(--ink-2); padding: 1.25rem; min-width: 0; }
+  .panel > h2 { font: 700 1rem var(--font-body); margin-bottom: 1rem; }
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--ink-3); border-radius: 0.9rem; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .tbl th, .tbl td { padding: 0.65rem 0.9rem; text-align: left; border-bottom: 1px solid var(--ink-3); vertical-align: middle; }
+  .tbl th { font: 600 0.72rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--ink-2); white-space: nowrap; }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .tbl tbody tr:hover { background: color-mix(in oklab, var(--ink-3) 45%, transparent); }
+  .tbl .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tbl .acts { display: flex; gap: 0.35rem; justify-content: flex-end; flex-wrap: wrap; }
+  .tag { display: inline-block; padding: 0.1rem 0.45rem; border-radius: 0.35rem; font: 600 0.72rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; border: 1px solid var(--ink-3); color: var(--muted); }
+  .tag--pub { color: var(--volt); border-color: color-mix(in oklab, var(--volt) 40%, transparent); }
+  .muted { color: var(--muted); }
+  .empty { padding: 2rem; text-align: center; color: var(--muted); }
+</style>

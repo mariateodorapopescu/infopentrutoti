@@ -1,0 +1,57 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { apiGet, type ArticleSummary } from '@/lib/articles';
+import { CATEGORIES } from '@/data/site';
+
+const { items } = await apiGet<{ items: (ArticleSummary & { publishedAt: string | null; updatedAt: string })[] }>('/api/admin/articles', Astro.locals.cookie);
+const filter = Astro.url.searchParams.get('stare');
+const list = filter === 'ciorne' ? items.filter((a) => a.status === 'draft') : filter === 'publicate' ? items.filter((a) => a.status === 'published') : items;
+const date = (d: string) => new Date(d).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' });
+const drafts = items.filter((a) => a.status === 'draft').length;
+---
+
+<AdminLayout title="Articole">
+  <a slot="actions" class="btn" href="/admin/articole/nou">Articol nou</a>
+
+  <nav class="filters" aria-label="Filtrează">
+    <a href="/admin/articole" aria-current={!filter ? 'true' : undefined}>Toate ({items.length})</a>
+    <a href="/admin/articole?stare=publicate" aria-current={filter === 'publicate' ? 'true' : undefined}>Publicate ({items.length - drafts})</a>
+    <a href="/admin/articole?stare=ciorne" aria-current={filter === 'ciorne' ? 'true' : undefined}>Ciorne ({drafts})</a>
+  </nav>
+
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th>Titlu</th><th>Categorie</th><th>Stare</th><th class="num">Citiri</th><th>Modificat</th><th><span class="sr-only">Acțiuni</span></th></tr></thead>
+      <tbody>
+        {list.map((a) => (
+          <tr>
+            <td><a href={`/admin/articole/${a.slug}`}><strong>{a.title}</strong></a><br /><span class="muted slug">/articole/{a.slug}</span></td>
+            <td>{CATEGORIES[a.category]?.short ?? a.category}</td>
+            <td><span class={`tag ${a.status === 'published' ? 'tag--pub' : ''}`}>{a.status === 'published' ? 'Publicat' : 'Ciornă'}</span></td>
+            <td class="num">{a.views}</td>
+            <td class="muted">{date(a.updatedAt)}</td>
+            <td>
+              <div class="acts">
+                <a class="btn btn--ghost btn--sm" href={`/admin/articole/${a.slug}`}>Editează</a>
+                {a.status === 'published'
+                  ? <button class="btn btn--ghost btn--sm" data-act={`POST /api/admin/articles/${a.slug}/unpublish`} data-done={`„${a.title}” a fost retras de pe site.`}>Retrage</button>
+                  : <button class="btn btn--sm" data-act={`POST /api/admin/articles/${a.slug}/publish`} data-done={`„${a.title}” a fost publicat.`}>Publică</button>}
+                <button class="btn btn--danger btn--sm" data-act={`DELETE /api/admin/articles/${a.slug}`} data-confirm={`Ștergi definitiv „${a.title}”? Se pierd și statisticile lui. Dacă vrei doar să-l ascunzi, folosește „Retrage”.`} data-done="Articolul a fost șters.">Șterge</button>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {!list.length && <p class="empty">Nimic aici.</p>}
+  </div>
+</AdminLayout>
+
+<style>
+  .filters { display: flex; flex-wrap: wrap; gap: 1.2rem; font-size: 0.9rem; }
+  .filters a { text-decoration: none; color: var(--muted); padding-bottom: 0.3rem; border-bottom: 2px solid transparent; }
+  .filters a[aria-current] { color: var(--paper); border-color: var(--volt); }
+  .tbl td a { text-decoration: none; }
+  .tbl td a:hover strong { text-decoration: underline; }
+  .slug { font: 500 0.78rem var(--font-mono); }
+</style>

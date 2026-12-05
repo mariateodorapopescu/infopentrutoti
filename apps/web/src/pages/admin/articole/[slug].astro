@@ -1,0 +1,18 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import ArticleEditor from '@/components/admin/ArticleEditor.svelte';
+import { apiGet, ApiError } from '@/lib/articles';
+
+let article;
+try {
+  article = await apiGet<Record<string, unknown>>(`/api/admin/articles/${encodeURIComponent(Astro.params.slug ?? '')}`, Astro.locals.cookie);
+} catch (err) {
+  if (err instanceof ApiError && err.status === 404) return Astro.rewrite('/404');
+  throw err;
+}
+---
+
+<AdminLayout title="Editează articolul">
+  {article.status === 'published' && <a slot="actions" class="btn btn--ghost" href={`/articole/${article.slug}`} target="_blank" rel="noopener">Vezi pe site</a>}
+  <ArticleEditor client:load article={article as never} />
+</AdminLayout>

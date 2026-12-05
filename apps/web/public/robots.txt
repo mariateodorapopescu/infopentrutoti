@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://glowing-unicorn-9943e6.netlify.app/sitemap-index.xml

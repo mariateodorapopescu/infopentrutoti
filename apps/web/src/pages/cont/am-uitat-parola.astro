@@ -1,0 +1,9 @@
+---
+import AuthLayout from '@/layouts/AuthLayout.astro';
+import AuthForm from '@/components/account/AuthForm.svelte';
+---
+
+<AuthLayout title="Am uitat parola" heading="Ai uitat parola?" lead="Scrie adresa de e-mail a contului și îți trimitem un link pentru o parolă nouă.">
+  <AuthForm client:load mode="forgot" />
+  <p slot="foot">Ți-ai amintit? <a href="/cont/autentificare">Înapoi la conectare</a></p>
+</AuthLayout>

@@ -1,0 +1,33 @@
+---
+/**
+ * Scheletul paginilor de cont: o coloană îngustă, centrată, fără animațiile mari ale site-ului.
+ * Paginile cu formulare trebuie să fie liniștite: utilizatorul are o singură treabă de făcut.
+ */
+import Base from '@/layouts/Base.astro';
+
+interface Props { title: string; heading: string; lead?: string }
+const { title, heading, lead } = Astro.props;
+// paginile de cont nu au ce căuta în cache-uri sau în Google
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+---
+
+<Base title={title} description={lead ?? title} noindex>
+  <section class="auth wrap">
+    <div class="auth__box">
+      <p class="eyebrow">Contul tău</p>
+      <h1>{heading}</h1>
+      {lead && <p class="auth__lead">{lead}</p>}
+      <slot />
+    </div>
+    <div class="auth__foot"><slot name="foot" /></div>
+  </section>
+</Base>
+
+<style>
+  .auth { min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 1.5rem; padding-block: 8rem 4rem; }
+  .auth__box { width: min(100%, 28rem); display: grid; gap: 1.2rem; padding: clamp(1.5rem, 5vw, 2.5rem); border: 1px solid var(--ink-3); border-radius: 1.5rem; background: var(--ink-2); }
+  .auth__box h1 { font-size: var(--step-2); line-height: 1.1; text-transform: uppercase; letter-spacing: -0.02em; }
+  .auth__lead { color: var(--muted); margin-top: -0.4rem; }
+  .auth__foot { color: var(--muted); font-size: 0.95rem; }
+  .auth__foot :global(a) { color: var(--paper); font-weight: 700; }
+</style>
