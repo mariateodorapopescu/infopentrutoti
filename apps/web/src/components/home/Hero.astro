@@ -7,7 +7,9 @@
  *  3. un portal circular crește din centru și acoperă ecranul cu mesajul următor.
  */
 const RING = ['C++', 'BIOS', 'Windows', 'algoritmi', 'fstream', 'USB-C', 'Android', 'iOS', 'pseudocod', 'palindrom', 'Recuva', 'for', 'while', 'cmath'];
-const total = 17;
+// numerele vin din pagină (din baza de date), ca să nu rămână vechi când adaugi articole sau categorii
+interface Props { articles: number; categories: number }
+const { articles, categories } = Astro.props;
 ---
 
 <section class="hero" data-hero aria-labelledby="hero-title">
@@ -38,7 +40,7 @@ const total = 17;
     </div>
 
     <div class="portal" data-portal aria-hidden="true">
-      <p><b>{total}</b> tutoriale.<br /><b>4</b> categorii.<br />Gratis, fără cont.</p>
+      <p><span><b>{articles}</b> tutoriale.</span> <span><b>{categories}</b> categorii.</span> <span>Gratis, fără cont.</span></p>
     </div>
   </div>
 </section>
@@ -68,7 +70,8 @@ const total = 17;
   }
 
   /* pe ecrane mici și fără animații, inelul stă peste subtitlu: îl estompăm ca să nu încurce lectura */
-  @media (max-width: 899px) { .ring { opacity: 0.35; } }
+  /* pe ecrane mici cuvintele inelului ajungeau peste titlu și subtitlu: le ascundem */
+  @media (max-width: 899px) { .ring { display: none; } }
   :global(html:not(.motion)) .ring { opacity: 0.3; }
 
   .hero__title {
@@ -79,12 +82,15 @@ const total = 17;
   }
   .l { display: block; will-change: transform; }
   .l2 { font-size: 0.42em; letter-spacing: 0.02em; color: var(--volt); font-family: var(--font-mono); font-weight: 700; padding-block: 0.15em; }
-  .l3 { color: var(--paper); }
+  /* loc sub „Ț”: virgula de sub literă coboară sub linia de bază și altfel atinge subtitlul */
+  .l3 { color: var(--paper); padding-bottom: 0.14em; }
 
-  .hero__sub { position: relative; z-index: 2; margin-top: 1rem; max-width: 34rem; color: var(--muted); font-size: var(--step-1); line-height: 1.45; }
+  .hero__sub { position: relative; z-index: 2; margin-top: 0; max-width: 34rem; color: var(--muted); font-size: var(--step-1); line-height: 1.45; }
 
   .hero__cue { position: absolute; bottom: 2rem; left: 50%; translate: -50% 0; display: grid; justify-items: center; gap: 0.6rem; font: 600 0.72rem var(--font-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
   .hero__cue i { width: 1px; height: 3rem; background: linear-gradient(var(--paper), transparent); animation: cue 1.8s var(--ease-out) infinite; transform-origin: top; }
+  /* pe telefoane și pe ferestre joase indicatorul „Derulează” ajungea peste subtitlu */
+  @media (max-width: 899px), (max-height: 760px) { .hero__cue { display: none; } }
   @keyframes cue { 0% { transform: scaleY(0); } 60% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
 
   .portal {
@@ -94,7 +100,15 @@ const total = 17;
     clip-path: circle(0% at 50% 50%);
   }
   :global(.motion) .portal { display: grid; }
-  .portal p { font: 800 clamp(2.2rem, 1rem + 6vw, 7rem)/0.95 var(--font-display); text-transform: uppercase; letter-spacing: -0.04em; text-align: center; }
+  /* Unbounded e un font lat: mărimea urmează lățimea ecranului (vw), ca rândul cel mai lung să încapă.
+     line-height 1.12 lasă loc pentru căciulițele lui Ă și Î, care altfel loveau rândul de deasupra. */
+  .portal p {
+    display: grid; justify-items: center; gap: 0.08em;
+    max-width: 100%; padding-inline: var(--gutter);
+    font: 800 clamp(1.5rem, 0.4rem + 4.6vw, 6rem)/1.12 var(--font-display);
+    text-transform: uppercase; letter-spacing: -0.03em; text-align: center; text-wrap: balance;
+  }
+  .portal p span { display: block; }
   .portal b { font-weight: 800; }
 </style>
 

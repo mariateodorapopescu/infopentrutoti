@@ -1,9 +1,9 @@
 ---
-interface Props { articles: number; labs: number }
-const { articles, labs } = Astro.props;
+interface Props { articles: number; categories: number; labs: number }
+const { articles, categories, labs } = Astro.props;
 const stats = [
   { n: articles, label: 'tutoriale' },
-  { n: 4, label: 'categorii' },
+  { n: categories, label: 'categorii' },
   { n: labs, label: 'laboratoare interactive' },
   { n: 100, label: '% gratuit, fără reclame' },
 ];

@@ -8,11 +8,12 @@ import Marquee from '@/components/home/Marquee.astro';
 import ArticleCard from '@/components/ArticleCard.astro';
 import Popular from '@/components/widgets/Popular.svelte';
 import { getArticles, urlOf } from '@/lib/articles';
-import { SITE } from '@/data/site';
+import { CATEGORIES, SITE } from '@/data/site';
 
 const articles = await getArticles();
 const featured = articles.filter((a) => a.featured);
 const labs = articles.filter((a) => a.lab).length;
+const categories = Object.keys(CATEGORIES).length;
 const titles = Object.fromEntries(articles.map((a) => [a.slug, { title: a.title, url: urlOf(a) }]));
 // pagina se generează la fiecare cerere; un cache scurt în nginx/browser o face la fel de rapidă ca una statică
 Astro.response.headers.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
@@ -29,8 +30,8 @@ const jsonLd = {
 ---
 
 <Base jsonLd={jsonLd}>
-  <Hero />
-  <Manifest articles={articles.length} labs={labs} />
+  <Hero articles={articles.length} categories={categories} />
+  <Manifest articles={articles.length} categories={categories} labs={labs} />
   <CategoryRail articles={articles} />
 
   <section class="feat wrap" aria-labelledby="feat-title">
