@@ -25,6 +25,12 @@ COPY --from=deps /repo/node_modules ./node_modules
 COPY --from=build /repo/apps/api/package.json ./
 COPY --from=build /repo/apps/api/dist ./dist
 COPY --from=build /repo/apps/api/drizzle ./drizzle
+# articolele și imaginile inițiale (încărcate o singură dată, la prima pornire)
+COPY --from=build /repo/apps/api/seed ./seed
+# imaginile încărcate din /admin stau într-un volum Docker, ca să nu se piardă la actualizări
+RUN mkdir -p /data/uploads && chown node:node /data/uploads
+ENV UPLOAD_DIR=/data/uploads
+VOLUME /data/uploads
 # nu rulăm ca root: dacă cineva ar compromite procesul, ar avea drepturi minime
 USER node
 EXPOSE 8787

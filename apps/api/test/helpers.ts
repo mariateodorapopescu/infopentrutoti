@@ -1,23 +1,92 @@
+/**
+ * Pregătește aplicația reală pentru teste, pe un PostgreSQL adevărat rulat în proces (PGlite).
+ * Baza de date „șablon” (migrații + cele 17 articole) se construiește o singură dată per fișier
+ * de test; fiecare test primește o CLONĂ a ei (~0,2 s), deci testele nu se influențează între ele.
+ */
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { PGlite } from '@electric-sql/pglite';
 import type { Context } from 'hono';
-import { createApp } from '../src/app.js';
-import { createMemoryStore } from '../src/store/memory.js';
+import { createApp, SESSION_COOKIE, type AppOptions } from '../src/app.js';
+import { initMarkdown } from '../src/content/markdown.js';
+import { seedIfEmpty } from '../src/content/seed.js';
+import { connectPglite } from '../src/db/client.js';
+import type { Mail } from '../src/mail.js';
 
-/** Construiește aplicația cu stocare în memorie; IP-ul vine din antetul de test `x-test-ip`. */
-export function makeApp(limits?: { writesPerMinute?: number; contactPerHour?: number }) {
-  const store = createMemoryStore();
-  const app = createApp({
-    store,
-    allowedOrigins: ['https://site.test'],
+export const ORIGIN = 'https://site.test';
+const uploadDir = mkdtempSync(join(tmpdir(), 'ipt-uploads-'));
+let template: Promise<PGlite> | null = null;
+
+function getTemplate() {
+  template ??= (async () => {
+    const database = connectPglite();
+    await database.migrate();
+    await initMarkdown();
+    await seedIfEmpty(database.db, uploadDir, () => {});
+    return database.pg;
+  })();
+  return template;
+}
+
+type Opts = { ip?: string; cookie?: string; origin?: string | null };
+
+export async function makeApp(limits?: AppOptions['limits']) {
+  const pg = (await (await getTemplate()).clone()) as PGlite;
+  const database = connectPglite(undefined, pg);
+  const mails: Mail[] = [];
+  const { app, auth } = createApp({
+    database,
+    allowedOrigins: [ORIGIN],
     hashSalt: 'sare-de-test-suficient-de-lunga',
     clientIp: (c: Context) => c.req.header('x-test-ip') ?? '1.1.1.1',
+    siteUrl: 'https://site.test',
+    uploadDir,
+    secureCookies: true,
+    mailer: async (m) => void mails.push(m),
+    // parametri scrypt mici: testele rulează repede (în producție: N = 2^17)
+    scrypt: { N: 1024, r: 8, p: 1 },
     limits,
   });
-  const post = (path: string, body: unknown, ip = '1.1.1.1') =>
+
+  const headers = (o: Opts = {}, json = true) => {
+    const h: Record<string, string> = { 'x-test-ip': o.ip ?? '1.1.1.1' };
+    if (json) h['content-type'] = 'application/json';
+    if (o.cookie) h.cookie = o.cookie;
+    if (o.origin !== null) h.origin = o.origin ?? ORIGIN;
+    return h;
+  };
+  const send = (method: string, path: string, body?: unknown, o?: Opts) =>
     app.request(path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-test-ip': ip },
-      body: typeof body === 'string' ? body : JSON.stringify(body),
+      method,
+      headers: headers(o),
+      body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
     });
-  const get = (path: string, ip = '1.1.1.1') => app.request(path, { headers: { 'x-test-ip': ip } });
-  return { app, store, post, get };
+  const post = (path: string, body: unknown = {}, o: Opts | string = {}) => send('POST', path, body, typeof o === 'string' ? { ip: o } : o);
+  const put = (path: string, body: unknown, o?: Opts) => send('PUT', path, body, o);
+  const del = (path: string, body?: unknown, o?: Opts) => send('DELETE', path, body, o);
+  const get = (path: string, o: Opts | string = {}) => app.request(path, { headers: headers(typeof o === 'string' ? { ip: o } : o, false) });
+  const upload = (file: File, o?: Opts) => {
+    const form = new FormData();
+    form.append('file', file);
+    return app.request('/api/admin/uploads', { method: 'POST', headers: headers(o, false), body: form });
+  };
+
+  /** creează un cont și întoarce cookie-ul de sesiune */
+  async function signUp(email = 'ana@example.com', password = 'o-parola-lunga-123', name = 'Ana') {
+    const res = await post('/api/auth/register', { name, email, password });
+    return { res, cookie: sessionCookie(res) };
+  }
+  async function adminCookie() {
+    await auth.register({ name: 'Admin', email: 'admin@site.test', password: 'parola-de-admin-123' }, 'admin');
+    const res = await post('/api/auth/login', { email: 'admin@site.test', password: 'parola-de-admin-123' });
+    return sessionCookie(res);
+  }
+
+  return { app, auth, database, db: database.db, mails, post, put, del, get, upload, signUp, adminCookie };
+}
+
+export function sessionCookie(res: Response) {
+  const raw = res.headers.getSetCookie().find((c) => c.startsWith(`${SESSION_COOKIE}=`));
+  return raw ? raw.split(';')[0]! : '';
 }

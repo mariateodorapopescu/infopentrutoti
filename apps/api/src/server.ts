@@ -1,48 +1,68 @@
 /**
- * Punctul de pornire: citește configurația, alege stocarea, aplică migrațiile și pornește serverul.
- * La oprire (Ctrl+C sau `docker stop`) închide conexiunile frumos („graceful shutdown”),
- * ca cererile în curs să se termine și baza de date să nu rămână cu conexiuni agățate.
+ * Punctul de pornire: citește configurația, conectează baza de date, aplică migrațiile,
+ * încarcă articolele inițiale (doar prima dată) și pornește serverul.
+ * La oprire (Ctrl+C sau `docker stop`) închide conexiunile frumos („graceful shutdown”).
  */
 import { serve } from '@hono/node-server';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import type { Context } from 'hono';
 import { createApp } from './app.js';
+import { connectPglite, connectPostgres } from './db/client.js';
+import { initMarkdown } from './content/markdown.js';
+import { seedIfEmpty } from './content/seed.js';
 import { loadEnv } from './env.js';
-import { runMigrations } from './migrate.js';
-import { createMemoryStore } from './store/memory.js';
-import { createPostgresStore } from './store/postgres.js';
-import type { Store } from './store/types.js';
+import { createMailer } from './mail.js';
 
 const env = loadEnv();
 
-let store: Store;
-if (env.DATABASE_URL) {
-  await runMigrations(env.DATABASE_URL);
-  store = createPostgresStore(env.DATABASE_URL);
-} else {
-  console.warn('⚠ DATABASE_URL lipsește: folosesc stocare în memorie (datele se pierd la repornire).');
-  store = createMemoryStore();
-}
+const database = env.DATABASE_URL ? connectPostgres(env.DATABASE_URL) : connectPglite(env.PGLITE_DIR);
+if (database.kind === 'pglite') console.warn(`ℹ DATABASE_URL lipsește: folosesc PGlite (PostgreSQL în proces) în ${env.PGLITE_DIR}.`);
+await database.migrate();
+await initMarkdown();
+await seedIfEmpty(database.db, env.UPLOAD_DIR);
 
 const clientIp = (c: Context): string => {
   if (env.TRUST_PROXY) {
-    // primul IP din X-Forwarded-For e clientul real; restul sunt proxy-urile prin care a trecut
-    const fwd = c.req.header('x-forwarded-for')?.split(',')[0]?.trim();
-    if (fwd) return fwd;
+    // în spatele nginx: IP-ul real e în X-Real-IP (setat de nginx, nu de client)
+    const real = c.req.header('x-real-ip');
+    if (real) return real;
   }
   return getConnInfo(c).remote.address ?? 'necunoscut';
 };
 
-const app = createApp({ store, allowedOrigins: env.ALLOWED_ORIGINS, hashSalt: env.HASH_SALT, clientIp });
+const { app, auth } = createApp({
+  database,
+  allowedOrigins: env.ALLOWED_ORIGINS,
+  hashSalt: env.HASH_SALT,
+  clientIp,
+  siteUrl: env.SITE_URL,
+  uploadDir: env.UPLOAD_DIR,
+  secureCookies: env.secureCookies,
+  mailer: createMailer({
+    host: env.SMTP_HOST,
+    port: env.SMTP_PORT,
+    user: env.SMTP_USER,
+    pass: env.SMTP_PASS,
+    secure: env.SMTP_SECURE,
+    from: env.MAIL_FROM,
+  }),
+});
+
+if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD) await auth.ensureAdmin(env.ADMIN_EMAIL, env.ADMIN_PASSWORD);
+else console.warn('ℹ ADMIN_EMAIL / ADMIN_PASSWORD nu sunt setate: niciun cont de administrator creat automat.');
+
+await auth.purgeExpired();
+const purge = setInterval(() => void auth.purgeExpired().catch(() => {}), 3_600_000);
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {
-  console.log(`API pornit pe http://localhost:${info.port} (${env.DATABASE_URL ? 'PostgreSQL' : 'memorie'})`);
+  console.log(`API pornit pe http://localhost:${info.port} (${database.kind})`);
 });
 
 async function shutdown(signal: string) {
   console.log(`${signal} primit, opresc serverul...`);
+  clearInterval(purge);
   server.close();
-  await store.close();
+  await database.close();
   process.exit(0);
 }
 process.on('SIGINT', () => void shutdown('SIGINT'));
