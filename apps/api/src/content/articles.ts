@@ -8,17 +8,20 @@ import type { Db } from '../db/client.js';
 import { articleFeedback, articles, articleStats, articleViewsDaily, pollVotes } from '../db/schema.js';
 import { fold, renderMarkdown } from './markdown.js';
 
-export const CATEGORIES = ['diverse', 'tic', 'lectii', 'probleme'] as const;
-export const LABS = ['cifre', 'operatori', 'bucle', 'transformator', 'matematica', 'fisiere', 'primele-n'] as const;
+export const CATEGORIES = ['diverse', 'tic', 'lectii', 'probleme', 'facultate'] as const;
+/** materiile de la Calculatoare (ACS UPB) pentru care există laboratoare */
+export const SUBJECTS = ['uso', 'mps', 'pl'] as const;
+export const LABS = ['cifre', 'operatori', 'bucle', 'transformator', 'matematica', 'fisiere', 'primele-n', 'chmod'] as const;
 const slugRe = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** imagini: doar adrese relative din /uploads sau https:// (niciodată javascript: sau data:) */
 const imageUrl = z.string().trim().max(500).regex(/^(\/uploads\/[\w.-]+|https:\/\/\S+)$/, 'Imaginea trebuie să fie din /uploads/ sau o adresă https://');
 
-export const articleInput = z.object({
+const articleBase = z.object({
   slug: z.string().trim().min(3).max(80).regex(slugRe, 'Adresa poate conține doar litere mici, cifre și cratime (ex: instalare-windows-11)'),
   title: z.string().trim().min(3, 'Titlul e prea scurt').max(160),
   description: z.string().trim().min(10, 'Descrierea e prea scurtă').max(220, 'Descrierea are peste 220 de caractere'),
   category: z.enum(CATEGORIES),
+  subject: z.enum(SUBJECTS).nullable().default(null),
   position: z.coerce.number().int().min(0).max(999).default(99),
   featured: z.boolean().default(false),
   lab: z.enum(LABS).nullable().default(null),
@@ -39,9 +42,15 @@ export const articleInput = z.object({
   legacy: z.string().trim().max(120).nullable().default(null),
   bodyMd: z.string().max(200_000),
 });
+/** Materia e obligatorie la „facultate” și interzisă în rest (aceeași regulă ca în baza de date). */
+const subjectRule = (a: { category: string; subject: string | null }, ctx: z.RefinementCtx) => {
+  if (a.category === 'facultate' && !a.subject) ctx.addIssue({ code: 'custom', path: ['subject'], message: 'Alege materia laboratorului.' });
+  if (a.category !== 'facultate' && a.subject) ctx.addIssue({ code: 'custom', path: ['subject'], message: 'Materia se alege doar la categoria Facultate.' });
+};
+export const articleInput = articleBase.superRefine(subjectRule);
 export type ArticleInput = z.infer<typeof articleInput>;
 /** la editare, adresa (slug-ul) nu se mai schimbă: link-urile deja distribuite trebuie să meargă */
-export const articleUpdate = articleInput.omit({ slug: true });
+export const articleUpdate = articleBase.omit({ slug: true }).superRefine(subjectRule);
 
 function toRow(input: Omit<ArticleInput, 'slug'>) {
   const { html, toc, minutes } = renderMarkdown(input.bodyMd);
@@ -60,6 +69,7 @@ const summaryCols = {
   title: articles.title,
   description: articles.description,
   category: articles.category,
+  subject: articles.subject,
   position: articles.position,
   featured: articles.featured,
   lab: articles.lab,
@@ -71,7 +81,7 @@ const summaryCols = {
   updatedAt: articles.updatedAt,
   views: sql<number>`coalesce(${articleStats.views}, 0)::int`,
 };
-const order = [sql`array_position(array['diverse','tic','lectii','probleme']::varchar[], ${articles.category})`, asc(articles.position), asc(articles.slug)];
+const order = [sql`array_position(array['diverse','tic','lectii','probleme','facultate']::varchar[], ${articles.category})`, asc(articles.subject), asc(articles.position), asc(articles.slug)];
 
 export async function listArticles(db: Db, opts: { includeDrafts?: boolean; category?: string } = {}) {
   const where = and(
@@ -91,11 +101,18 @@ export async function getArticle(db: Db, slug: string, opts: { includeDrafts?: b
   return rest;
 }
 
-/** Articolul + vecinii (anterior/următor), în ordinea de pe site. */
+/**
+ * Articolul + vecinii (anterior/următor), în ordinea de pe site.
+ * Laboratoarele de facultate au vecini doar din aceeași materie (Lab 8 → Lab 9),
+ * iar restul articolelor nu „sar” într-un laborator.
+ */
 export async function getPublicArticle(db: Db, slug: string) {
   const article = await getArticle(db, slug);
   if (!article) return null;
-  const all = await db.select({ slug: articles.slug, title: articles.title }).from(articles).where(eq(articles.status, 'published')).orderBy(...order);
+  const sameTrack = article.subject
+    ? and(eq(articles.status, 'published'), eq(articles.subject, article.subject))
+    : and(eq(articles.status, 'published'), sql`${articles.subject} is null`);
+  const all = await db.select({ slug: articles.slug, title: articles.title }).from(articles).where(sameTrack).orderBy(...order);
   const i = all.findIndex((a) => a.slug === slug);
   const { bodyMd: _md, ...pub } = article;
   return { ...pub, prev: all[i - 1] ?? null, next: all[i + 1] ?? null };

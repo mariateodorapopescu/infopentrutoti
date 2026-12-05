@@ -15,6 +15,7 @@
     matematica: () => import('./MatematicaLab.svelte'),
     fisiere: () => import('./FisiereLab.svelte'),
     'primele-n': () => import('./PrimeleNLab.svelte'),
+    chmod: () => import('./ChmodLab.svelte'),
   };
 </script>
 

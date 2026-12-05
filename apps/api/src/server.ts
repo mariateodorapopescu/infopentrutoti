@@ -1,6 +1,6 @@
 /**
  * Punctul de pornire: citește configurația, conectează baza de date, aplică migrațiile,
- * încarcă articolele inițiale (doar prima dată) și pornește serverul.
+ * importă articolele noi din seed/ (fiecare o singură dată) și pornește serverul.
  * La oprire (Ctrl+C sau `docker stop`) închide conexiunile frumos („graceful shutdown”).
  */
 import { serve } from '@hono/node-server';
@@ -9,7 +9,7 @@ import type { Context } from 'hono';
 import { createApp } from './app.js';
 import { connectPglite, connectPostgres } from './db/client.js';
 import { initMarkdown } from './content/markdown.js';
-import { seedIfEmpty } from './content/seed.js';
+import { seedContent } from './content/seed.js';
 import { loadEnv } from './env.js';
 import { createMailer } from './mail.js';
 
@@ -19,7 +19,7 @@ const database = env.DATABASE_URL ? connectPostgres(env.DATABASE_URL) : connectP
 if (database.kind === 'pglite') console.warn(`ℹ DATABASE_URL lipsește: folosesc PGlite (PostgreSQL în proces) în ${env.PGLITE_DIR}.`);
 await database.migrate();
 await initMarkdown();
-await seedIfEmpty(database.db, env.UPLOAD_DIR);
+await seedContent(database.db, env.UPLOAD_DIR);
 
 const clientIp = (c: Context): string => {
   if (env.TRUST_PROXY) {

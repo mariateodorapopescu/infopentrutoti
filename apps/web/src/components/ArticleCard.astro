@@ -1,16 +1,19 @@
 ---
-import { categoryOf, urlOf, type ArticleSummary } from '@/lib/articles';
+import { categoryOf, subjectOf, urlOf, type ArticleSummary } from '@/lib/articles';
 
 interface Props { article: ArticleSummary; index?: number; size?: 'lg' | 'md' }
 const { article, index = 0, size = 'md' } = Astro.props;
 const cat = categoryOf(article);
+const subject = subjectOf(article);
+// la laboratoare, eticheta arată materia (USO), nu doar „Facultate”
+const chip = subject ? { short: subject.code, title: subject.title } : cat;
 const minutes = article.readingMinutes;
 ---
 
 <article class={`card card--${size}`} style={`--cat:${cat.color}`} data-reveal="tilt" data-delay={(index % 3) * 0.08} data-tilt>
   <a href={urlOf(article)} class="card__link">
     <div class="card__top">
-      <span class="chip" title={cat.title}>{cat.short}</span>
+      <span class="chip" title={chip.title}>{chip.short}</span>
       <span class="card__min">{minutes} min</span>
     </div>
     <h3>{article.title}</h3>

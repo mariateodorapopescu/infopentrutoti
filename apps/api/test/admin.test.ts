@@ -59,6 +59,53 @@ describe('articole', () => {
   });
 });
 
+describe('facultate', () => {
+  const lab = { ...draft, slug: 'mps-lab-01-echipa', title: 'Laboratorul 1 MPS', category: 'facultate' };
+
+  it('cere materia la facultate și o refuză în rest', async () => {
+    const { post, adminCookie } = await makeApp();
+    const cookie = await adminCookie();
+    const missing = await post('/api/admin/articles', lab, { cookie });
+    expect(missing.status).toBe(400);
+    expect(JSON.stringify(await missing.json())).toContain('Alege materia');
+    expect((await post('/api/admin/articles', { ...draft, slug: 'tic-cu-materie', subject: 'uso' }, { cookie })).status).toBe(400);
+    expect((await post('/api/admin/articles', { ...lab, subject: 'nu-exista' }, { cookie })).status).toBe(400);
+    expect((await post('/api/admin/articles', { ...lab, subject: 'mps' }, { cookie })).status).toBe(201);
+  });
+
+  it('baza de date respinge și ea o materie fără categoria facultate', async () => {
+    const { db } = await makeApp();
+    const { sql } = await import('drizzle-orm');
+    await expect(db.execute(sql`update articles set subject = 'uso' where slug = 'usb-3-1'`)).rejects.toThrow();
+  });
+});
+
+describe('importul din seed/', () => {
+  it('adaugă o singură dată articolele noi și nu învie ce a șters adminul', async () => {
+    const { db, del, get, adminCookie } = await makeApp();
+    const { seedContent } = await import('../src/content/seed.js');
+    const { mkdtempSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { sql } = await import('drizzle-orm');
+    const dir = mkdtempSync(join(tmpdir(), 'ipt-seed-'));
+    // totul e deja importat: a doua rulare nu face nimic
+    expect(await seedContent(db, dir, () => {})).toBe(0);
+
+    // adminul șterge un laborator: la repornire nu reapare
+    const cookie = await adminCookie();
+    expect((await del('/api/admin/articles/uso-lab-08-git-github', undefined, { cookie })).status).toBe(200);
+    expect(await seedContent(db, dir, () => {})).toBe(0);
+    expect((await get('/api/articles/uso-lab-08-git-github')).status).toBe(404);
+
+    // o bază veche, din care lipsește înregistrarea laboratorului 9, îl primește la pornire
+    await db.execute(sql`delete from articles where slug = 'uso-lab-09-utilizatori-permisiuni'`);
+    await db.execute(sql`delete from content_seed where slug = 'uso-lab-09-utilizatori-permisiuni'`);
+    expect(await seedContent(db, dir, () => {})).toBe(1);
+    expect((await get('/api/articles/uso-lab-09-utilizatori-permisiuni')).status).toBe(200);
+  });
+});
+
 describe('imagini', () => {
   const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
 
@@ -93,7 +140,7 @@ describe('statistici, mesaje și utilizatori', () => {
     expect(s.series).toHaveLength(7);
     expect(s.series.at(-1).views).toBe(4);
     expect(s.top[0]).toMatchObject({ slug: 'usb-3-1', views: 3 });
-    expect(s.articles).toEqual({ published: 17, drafts: 0 });
+    expect(s.articles).toEqual({ published: 19, drafts: 0 });
     expect(s.feedback).toEqual({ helpful: 1, total: 1 });
     expect(s.polls[0].pollId).toBe('android-vs-ios');
   });

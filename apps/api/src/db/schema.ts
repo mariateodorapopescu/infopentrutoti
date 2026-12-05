@@ -30,6 +30,8 @@ export const articles = pgTable('articles', {
   title: varchar('title', { length: 160 }).notNull(),
   description: varchar('description', { length: 220 }).notNull(),
   category: varchar('category', { length: 20 }).notNull(),
+  /** materia, doar pentru categoria „facultate” (ex: uso, mps) */
+  subject: varchar('subject', { length: 20 }),
   position: integer('position').notNull().default(99),
   featured: boolean('featured').notNull().default(false),
   lab: varchar('lab', { length: 30 }),
@@ -51,10 +53,19 @@ export const articles = pgTable('articles', {
   updatedAt: now('updated_at'),
 }, (t) => [
   check('articles_status', sql`${t.status} in ('draft', 'published')`),
-  check('articles_category', sql`${t.category} in ('diverse', 'tic', 'lectii', 'probleme')`),
+  check('articles_category', sql`${t.category} in ('diverse', 'tic', 'lectii', 'probleme', 'facultate')`),
+  // materia apare doar la laboratoarele de facultate, și acolo e obligatorie
+  check('articles_subject', sql`(${t.category} = 'facultate') = (${t.subject} is not null)`),
   check('articles_slug_format', sql`${t.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
   index('articles_status_idx').on(t.status, t.category, t.position),
 ]);
+
+/** Ce articole din seed/ au fost deja importate. Așa, un articol nou adăugat în seed/ apare
+ *  și într-o bază existentă, dar unul șters din /admin nu „învie” la repornire. */
+export const contentSeed = pgTable('content_seed', {
+  slug: varchar('slug', { length: 80 }).primaryKey(),
+  seededAt: now('seeded_at'),
+});
 
 export const uploads = pgTable('uploads', {
   id: serial('id').primaryKey(),

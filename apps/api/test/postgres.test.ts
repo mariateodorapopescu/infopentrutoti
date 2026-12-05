@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initMarkdown } from '../src/content/markdown.js';
-import { seedIfEmpty } from '../src/content/seed.js';
+import { seedContent } from '../src/content/seed.js';
 import { connectPostgres, type Database } from '../src/db/client.js';
 import { createStats, type Stats } from '../src/stats.js';
 import { createAuth } from '../src/auth/service.js';
@@ -29,7 +29,7 @@ describe.skipIf(!url)('PostgreSQL', () => {
     database = connectPostgres(url!);
     await database.migrate();
     await initMarkdown();
-    await seedIfEmpty(database.db, mkdtempSync(join(tmpdir(), 'ipt-')), () => {});
+    await seedContent(database.db, mkdtempSync(join(tmpdir(), 'ipt-')), () => {});
     stats = createStats(database.db);
   });
   afterAll(async () => database?.close());

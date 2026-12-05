@@ -4,8 +4,8 @@ import StepsGallery from '@/components/StepsGallery.astro';
 import Feedback from '@/components/widgets/Feedback.svelte';
 import Poll from '@/components/widgets/Poll.svelte';
 import Lab from '@/components/labs/Lab.svelte';
-import { categoryOf, getArticle, urlOf } from '@/lib/articles';
-import { SITE } from '@/data/site';
+import { categoryOf, getArticle, subjectOf, urlOf } from '@/lib/articles';
+import { SITE, categoryHref } from '@/data/site';
 
 // Pagina se construiește la fiecare cerere, din API. Un articol retras din /admin dă 404 imediat.
 const d = await getArticle(Astro.params.slug ?? '');
@@ -14,12 +14,20 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=60, stale-while-rev
 
 const { prev, next } = d;
 const cat = categoryOf(d);
+const subject = subjectOf(d);
 const minutes = d.readingMinutes;
 const toc = d.toc;
 
 const jsonLd = {
   '@context': 'https://schema.org',
-  '@type': d.category === 'lectii' || d.category === 'probleme' ? 'LearningResource' : 'TechArticle',
+  '@type': ['lectii', 'probleme', 'facultate'].includes(d.category) ? 'LearningResource' : 'TechArticle',
+  ...(subject
+    ? {
+        learningResourceType: 'laborator',
+        educationalLevel: 'universitar',
+        isPartOf: { '@type': 'Course', name: subject.title, courseCode: subject.code, url: new URL(`/facultate/${subject.key}`, Astro.site).toString() },
+      }
+    : {}),
   headline: d.title,
   description: d.description,
   inLanguage: 'ro',
@@ -39,7 +47,9 @@ const jsonLd = {
       <span class="art__n" aria-hidden="true" data-parallax="0.35">{cat.index}</span>
       <nav class="art__crumbs" aria-label="Breadcrumb">
         <a href="/articole">Articole</a> <span aria-hidden="true">/</span>
-        <a class="chip" href={`/categorii/${cat.key}`}>{cat.title}</a>
+        <a class="chip" href={categoryHref(cat.key)}>{cat.title}</a>
+        {subject && <span aria-hidden="true">/</span>}
+        {subject && <a class="chip" href={`/facultate/${subject.key}`} title={subject.title}>{subject.code}</a>}
       </nav>
       <h1 data-reveal="clip">{d.title}</h1>
       <p class="art__lead" data-reveal="up" data-delay="0.15">{d.description}</p>
@@ -117,7 +127,7 @@ const jsonLd = {
   .art__cover { overflow: hidden; border-radius: 1.75rem; margin-bottom: 3rem; }
   .art__cover :global(img) { width: 100%; max-height: 70vh; object-fit: cover; }
 
-  .art__body { display: grid; gap: 3rem; }
+  .art__body { display: grid; gap: 3rem; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 1000px) {
     .art__body { grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
     .art__body:not(:has(.toc)) { grid-template-columns: minmax(0, 1fr); justify-items: center; }

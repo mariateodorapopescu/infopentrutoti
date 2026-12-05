@@ -1,5 +1,5 @@
 ---
-import { CATEGORIES, NAV, SITE } from '@/data/site';
+import { CATEGORIES, NAV, SITE, categoryHref } from '@/data/site';
 const year = new Date().getFullYear();
 ---
 
@@ -20,7 +20,7 @@ const year = new Date().getFullYear();
         <p class="eyebrow">Categorii</p>
         <ul>
           {Object.values(CATEGORIES).map((c) => (
-            <li><a href={`/categorii/${c.key}`}>{c.title}</a></li>
+            <li><a href={categoryHref(c.key)}>{c.title}</a></li>
           ))}
         </ul>
       </div>

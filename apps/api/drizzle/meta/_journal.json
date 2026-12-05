@@ -15,6 +15,13 @@
       "when": 1796435397473,
       "tag": "0001_accounts_articles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796469633461,
+      "tag": "0002_facultate",
+      "breakpoints": true
     }
   ]
 }

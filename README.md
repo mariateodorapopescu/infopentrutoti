@@ -43,7 +43,7 @@ infopentrutoti/
 │   └── api/                API-ul (Hono + Drizzle ORM + PostgreSQL)
 │       ├── src/auth/       Parole, sesiuni, resetarea parolei
 │       ├── src/content/    Articolele: Markdown → HTML sigur, căutare, importul inițial
-│       ├── seed/           Cele 17 articole inițiale + pozele lor (se importă în baza goală)
+│       ├── seed/           Articolele inițiale + laboratoarele + pozele (fiecare se importă o singură dată)
 │       ├── drizzle/        Migrațiile bazei de date (SQL generat, versionat în git)
 │       └── test/           Teste Vitest
 ├── deploy/nginx/           Configurația nginx (intrarea unică în aplicație)
@@ -134,7 +134,16 @@ Din **`/admin/articole` → „Articol nou”**. Scrii textul în Markdown (cu p
 eventual o imagine de copertă, un sondaj sau un laborator, apoi „Salvează ciorna” sau „Salvează și publică”.
 Ctrl+S salvează oricând.
 
-Fișierele din `apps/api/seed/articole/` sunt doar conținutul de pornire: se importă o singură dată, când baza e goală.
+Fișierele din `apps/api/seed/articole/` sunt conținutul de pornire. Fiecare se importă **o singură dată**
+(tabelul `content_seed` ține minte), deci un fișier nou pus acolo apare și într-o bază deja folosită, la următoarea
+pornire a API-ului, iar un articol șters din `/admin` nu mai reapare.
+
+## Secțiunea Facultate
+
+`/facultate` grupează laboratoarele de la Calculatoare (ACS UPB) pe materii: **USO**, **MPS** și **Proiectare Logică**
+(lista e în `apps/web/src/data/site.ts` și `apps/api/src/content/articles.ts`). Un laborator e un articol obișnuit cu
+categoria **Facultate** și o **materie**; „numărul laboratorului” din editor devine „Lab 08” în listă.
+O materie fără laboratoare apare ca „În pregătire”. Laboratorul 9 de USO are un laborator interactiv pentru `chmod`.
 
 ## Publicare
 

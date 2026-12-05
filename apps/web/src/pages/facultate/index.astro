@@ -1,0 +1,101 @@
+---
+/**
+ * Secțiunea Facultate: materiile de la Calculatoare (ACS UPB) și laboratoarele fiecăreia.
+ * O materie fără laboratoare publicate apare ca „în pregătire”.
+ */
+import Base from '@/layouts/Base.astro';
+import { getArticles, urlOf } from '@/lib/articles';
+import { labNumber, labsBySubject, labsCount, shortLabTitle } from '@/lib/facultate';
+import { CATEGORIES, SUBJECTS } from '@/data/site';
+
+const cat = CATEGORIES.facultate;
+const groups = labsBySubject(await getArticles());
+const total = Object.values(groups).flat().length;
+Astro.response.headers.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
+---
+
+<Base title="Facultate" description="Laboratoarele de la Facultatea de Automatică și Calculatoare (UPB), explicate pas cu pas: USO, MPS și Proiectare Logică, cu fișe de recapitulare." accent={cat.color}>
+  <header class="fh wrap">
+    <span class="fh__n" aria-hidden="true" data-spin="40">{cat.index}</span>
+    <p class="eyebrow" data-reveal="fade">Categoria {cat.index} · {labsCount(total)}</p>
+    <h1 class="display" data-reveal="clip">Facultate</h1>
+    <p class="fh__tag" data-reveal="up" data-delay="0.15">
+      Materialele mele de laborator de la Facultatea de Automatică și Calculatoare (UPB): teoria pe scurt,
+      comenzile explicate pe rând și, la final, o fișă de recapitulare.
+    </p>
+    <p class="fh__note" data-reveal="up" data-delay="0.25">
+      Nu înlocuiesc enunțurile oficiale. Cerințele, termenele și notarea sunt pe pagina fiecărei materii de pe CS Open CourseWare.
+    </p>
+  </header>
+
+  <ol class="subjects wrap">
+    {Object.values(SUBJECTS).map((s) => {
+      const labs = groups[s.key];
+      return (
+        <li class="subj" data-reveal="up">
+          <div class="subj__head">
+            <span class="subj__code" aria-hidden="true">{s.code}</span>
+            <div>
+              <h2><a href={`/facultate/${s.key}`}>{s.title}</a></h2>
+              <p class="subj__tag">{s.tagline}</p>
+              <p class="subj__meta">
+                {labs.length ? <span>{labsCount(labs.length)}</span> : <span class="soon">În pregătire</span>}
+                <a href={s.ocw} rel="noopener" target="_blank">Pagina oficială pe OCW <span aria-hidden="true">↗</span></a>
+              </p>
+            </div>
+          </div>
+          {labs.length > 0 && (
+            <ul class="labs" aria-label={`Laboratoare ${s.code}`}>
+              {labs.map((a) => (
+                <li>
+                  <a href={urlOf(a)}>
+                    <span class="labs__n">Lab {labNumber(a)}</span>
+                    <span class="labs__t">{shortLabTitle(a.title)}</span>
+                    {a.lab && <span class="labs__tag">interactiv</span>}
+                    <i aria-hidden="true">→</i>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      );
+    })}
+  </ol>
+</Base>
+
+<style>
+  .fh { position: relative; padding-top: clamp(8rem, 16vw, 12rem); padding-bottom: 2rem; }
+  .fh .display { color: var(--cat); font-size: clamp(2.6rem, 1rem + 8vw, 10rem); margin-top: 0.4rem; }
+  .fh__tag { font-size: var(--step-1); color: var(--paper); margin-top: 1rem; max-width: 42rem; }
+  .fh__note { color: var(--muted); margin-top: 1rem; max-width: 42rem; font-size: 0.95rem; }
+  .fh__n { position: absolute; right: 0; top: 4rem; z-index: -1; font: 800 clamp(8rem, 25vw, 22rem)/1 var(--font-display); color: transparent; -webkit-text-stroke: 2px color-mix(in oklab, var(--cat) 45%, transparent); }
+
+  .subjects { list-style: none; padding-top: 3rem; display: grid; gap: 0; border-top: 1px solid var(--ink-3); margin-top: 2rem; }
+  .subj { padding-block: clamp(2rem, 5vw, 3.5rem); border-bottom: 1px solid var(--ink-3); display: grid; gap: 1.8rem; }
+  @media (min-width: 900px) { .subj { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+  .subj__head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; align-items: start; }
+  @media (min-width: 600px) { .subj__head { grid-template-columns: auto minmax(0, 1fr); gap: clamp(1rem, 3vw, 2rem); } }
+  .subj__code { font: 800 clamp(2.4rem, 1rem + 4vw, 4.5rem)/0.9 var(--font-display); color: var(--cat); letter-spacing: -0.03em; min-width: 3ch; }
+  .subj h2 { font-size: var(--step-2); text-transform: uppercase; overflow-wrap: break-word; hyphens: auto; }
+  .subj h2 a { text-decoration: none; }
+  .subj h2 a:hover { color: var(--cat); }
+  .subj__tag { color: var(--muted); margin-top: 0.5rem; max-width: 34rem; }
+  .subj__meta { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; margin-top: 1rem; font: 600 var(--step--1) var(--font-mono); color: var(--muted); }
+  .subj__meta a { color: var(--paper); }
+  .soon { color: var(--cat); }
+
+  .labs { list-style: none; padding: 0; border-top: 1px solid var(--ink-3); }
+  .labs a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 1rem; align-items: baseline; padding: 1rem 0.2rem; border-bottom: 1px solid var(--ink-3); text-decoration: none; transition: padding 0.4s var(--ease-out), color 0.2s; }
+  .labs a:hover { color: var(--cat); padding-left: 0.8rem; }
+  .labs__n { font: 600 var(--step--1) var(--font-mono); color: var(--muted); white-space: nowrap; }
+  .labs__t { font: 700 var(--step-1) var(--font-display); }
+  .labs__tag { font: 600 0.72rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--cat); border: 1px solid color-mix(in oklab, var(--cat) 50%, transparent); padding: 0.15rem 0.45rem; border-radius: 0.4rem; }
+  .labs i { font-style: normal; transition: transform 0.4s var(--ease-out); }
+  .labs a:hover i { transform: translateX(6px); }
+  @media (max-width: 560px) {
+    .labs a { grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 1rem; }
+    .labs__n { grid-column: 1 / -1; }
+    .labs__tag { display: none; }
+  }
+</style>

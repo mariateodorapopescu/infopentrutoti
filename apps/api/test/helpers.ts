@@ -1,6 +1,6 @@
 /**
  * Pregătește aplicația reală pentru teste, pe un PostgreSQL adevărat rulat în proces (PGlite).
- * Baza de date „șablon” (migrații + cele 17 articole) se construiește o singură dată per fișier
+ * Baza de date „șablon” (migrații + articolele din seed/) se construiește o singură dată per fișier
  * de test; fiecare test primește o CLONĂ a ei (~0,2 s), deci testele nu se influențează între ele.
  */
 import { mkdtempSync } from 'node:fs';
@@ -10,7 +10,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import type { Context } from 'hono';
 import { createApp, SESSION_COOKIE, type AppOptions } from '../src/app.js';
 import { initMarkdown } from '../src/content/markdown.js';
-import { seedIfEmpty } from '../src/content/seed.js';
+import { seedContent } from '../src/content/seed.js';
 import { connectPglite } from '../src/db/client.js';
 import type { Mail } from '../src/mail.js';
 
@@ -23,7 +23,7 @@ function getTemplate() {
     const database = connectPglite();
     await database.migrate();
     await initMarkdown();
-    await seedIfEmpty(database.db, uploadDir, () => {});
+    await seedContent(database.db, uploadDir, () => {});
     return database.pg;
   })();
   return template;

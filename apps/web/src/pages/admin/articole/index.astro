@@ -1,7 +1,7 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { apiGet, type ArticleSummary } from '@/lib/articles';
-import { CATEGORIES } from '@/data/site';
+import { CATEGORIES, SUBJECTS } from '@/data/site';
 
 const { items } = await apiGet<{ items: (ArticleSummary & { publishedAt: string | null; updatedAt: string })[] }>('/api/admin/articles', Astro.locals.cookie);
 const filter = Astro.url.searchParams.get('stare');
@@ -26,7 +26,7 @@ const drafts = items.filter((a) => a.status === 'draft').length;
         {list.map((a) => (
           <tr>
             <td><a href={`/admin/articole/${a.slug}`}><strong>{a.title}</strong></a><br /><span class="muted slug">/articole/{a.slug}</span></td>
-            <td>{CATEGORIES[a.category]?.short ?? a.category}</td>
+            <td>{CATEGORIES[a.category]?.short ?? a.category}{a.subject && <span class="muted"> · {SUBJECTS[a.subject]?.code ?? a.subject}</span>}</td>
             <td><span class={`tag ${a.status === 'published' ? 'tag--pub' : ''}`}>{a.status === 'published' ? 'Publicat' : 'Ciornă'}</span></td>
             <td class="num">{a.views}</td>
             <td class="muted">{date(a.updatedAt)}</td>

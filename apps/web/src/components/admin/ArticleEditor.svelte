@@ -7,13 +7,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { call } from '@/lib/api';
-  import { CATEGORIES, CATEGORY_KEYS } from '@/data/site';
+  import { CATEGORIES, CATEGORY_KEYS, SUBJECTS, SUBJECT_KEYS } from '@/data/site';
   import ImagePicker from './ImagePicker.svelte';
 
   interface Step { title: string; text: string; image: string }
   interface Poll { id: string; question: string; options: { id: string; label: string }[] }
   interface Article {
-    slug: string; title: string; description: string; category: string; position: number; featured: boolean;
+    slug: string; title: string; description: string; category: string; subject: string | null; position: number; featured: boolean;
     lab: string | null; poll: Poll | null; steps: Step[] | null; coverUrl: string | null; legacy: string | null;
     bodyMd: string; status: 'draft' | 'published';
   }
@@ -22,7 +22,7 @@
   const isNew = !article;
   const LABS = [
     ['', 'Fără laborator'], ['cifre', 'Cifrele unui număr'], ['operatori', 'Operatori'], ['bucle', 'Bucle'],
-    ['transformator', 'Transformator de structuri'], ['matematica', 'Funcții matematice'], ['fisiere', 'Fișiere'], ['primele-n', 'Primele n valori'],
+    ['transformator', 'Transformator de structuri'], ['matematica', 'Funcții matematice'], ['fisiere', 'Fișiere'], ['primele-n', 'Primele n valori'], ['chmod', 'Permisiuni Linux (chmod)'],
   ] as const;
 
   // ——— starea formularului ———
@@ -31,6 +31,7 @@
     title: article?.title ?? '',
     description: article?.description ?? '',
     category: article?.category ?? 'tic',
+    subject: article?.subject ?? '',
     position: article?.position ?? 99,
     featured: article?.featured ?? false,
     lab: article?.lab ?? '',
@@ -59,7 +60,9 @@
     const opt = (s: string) => (s.trim() ? s.trim() : null);
     return {
       ...(isNew ? { slug: f.slug } : {}),
-      title: f.title, description: f.description, category: f.category, position: Number(f.position) || 0,
+      title: f.title, description: f.description, category: f.category,
+      // materia contează doar la Facultate; în rest trimitem null (API-ul ar refuza altfel)
+      subject: f.category === 'facultate' ? opt(f.subject) : null, position: Number(f.position) || 0,
       featured: f.featured, lab: opt(f.lab), coverUrl: opt(f.coverUrl), legacy: opt(f.legacy), bodyMd: f.bodyMd,
       steps: steps.length ? steps : null,
       poll: hasPoll ? { ...poll, id: poll.id || slugify(f.slug || f.title), options: poll.options.map((o) => ({ ...o, id: o.id || slugify(o.label) })) } : null,
@@ -224,8 +227,18 @@
           {#each CATEGORY_KEYS as k}<option value={k}>{CATEGORIES[k].title}</option>{/each}
         </select>
       </div>
+      {#if f.category === 'facultate'}
+        <div class="field">
+          <label for="subj">Materia</label>
+          <select id="subj" bind:value={f.subject} required aria-describedby="subj-hint">
+            <option value="" disabled>Alege materia</option>
+            {#each SUBJECT_KEYS as k}<option value={k}>{SUBJECTS[k].code}: {SUBJECTS[k].title}</option>{/each}
+          </select>
+          <p class="field__hint" id="subj-hint">Ordinea de mai jos devine numărul laboratorului (8 → Lab 08).</p>
+        </div>
+      {/if}
       <div class="field">
-        <label for="pos">Ordinea în categorie</label>
+        <label for="pos">{f.category === 'facultate' ? 'Numărul laboratorului' : 'Ordinea în categorie'}</label>
         <input id="pos" type="number" min="0" max="999" bind:value={f.position} />
       </div>
       <label class="check"><input type="checkbox" bind:checked={f.featured} /> Recomandat pe prima pagină</label>

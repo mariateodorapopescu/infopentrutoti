@@ -2,11 +2,13 @@
 import Base from '@/layouts/Base.astro';
 import ArticleCard from '@/components/ArticleCard.astro';
 import { getByCategory } from '@/lib/articles';
-import { CATEGORIES, CATEGORY_KEYS, type CategoryKey } from '@/data/site';
+import { CATEGORIES, CATEGORY_KEYS, categoryHref, type CategoryKey } from '@/data/site';
 
 // pagina se construiește la fiecare cerere; o categorie necunoscută primește 404
 const key = Astro.params.cat as CategoryKey;
 if (!CATEGORY_KEYS.includes(key)) return Astro.rewrite('/404');
+// facultatea are secțiunea ei, împărțită pe materii
+if (key === 'facultate') return Astro.redirect('/facultate', 301);
 const cat = CATEGORIES[key];
 Astro.response.headers.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
 const list = (await getByCategory())[key];
@@ -29,7 +31,7 @@ const others = Object.values(CATEGORIES).filter((c) => c.key !== key);
     <p class="eyebrow">Alte categorii</p>
     <ul>
       {others.map((c) => (
-        <li><a href={`/categorii/${c.key}`} style={`--cat:${c.color}`}><span>{c.index}</span>{c.title}</a></li>
+        <li><a href={categoryHref(c.key)} style={`--cat:${c.color}`}><span>{c.index}</span>{c.title}</a></li>
       ))}
     </ul>
   </nav>

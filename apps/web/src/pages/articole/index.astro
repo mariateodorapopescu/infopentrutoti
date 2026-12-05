@@ -2,7 +2,7 @@
 import Base from '@/layouts/Base.astro';
 import ArticleCard from '@/components/ArticleCard.astro';
 import { getByCategory } from '@/lib/articles';
-import { CATEGORIES } from '@/data/site';
+import { CATEGORIES, categoryHref } from '@/data/site';
 
 const groups = await getByCategory();
 Astro.response.headers.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
@@ -24,7 +24,7 @@ const total = Object.values(groups).flat().length;
     <section id={c.key} class="grp wrap" style={`--cat:${c.color}`} aria-labelledby={`h-${c.key}`}>
       <div class="grp__head">
         <span class="grp__n" aria-hidden="true" data-parallax="0.15">{c.index}</span>
-        <h2 id={`h-${c.key}`} data-reveal="rotate"><a href={`/categorii/${c.key}`}>{c.title}</a></h2>
+        <h2 id={`h-${c.key}`} data-reveal="rotate"><a href={categoryHref(c.key)}>{c.title}</a></h2>
         <p>{c.tagline}</p>
       </div>
       <div class="grid">

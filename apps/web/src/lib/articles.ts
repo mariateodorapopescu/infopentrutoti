@@ -6,7 +6,7 @@
  * API_INTERNAL_URL = adresa API-ului văzută de serverul Astro (în Docker: http://api:8787).
  * Se citește la rulare (process.env), nu la build, ca aceeași imagine Docker să meargă oriunde.
  */
-import { CATEGORIES, CATEGORY_KEYS, type CategoryKey } from '@/data/site';
+import { CATEGORIES, CATEGORY_KEYS, SUBJECTS, type CategoryKey, type SubjectKey } from '@/data/site';
 
 export const API_INTERNAL = (process.env.API_INTERNAL_URL ?? 'http://localhost:8787').replace(/\/$/, '');
 
@@ -15,6 +15,8 @@ export interface ArticleSummary {
   title: string;
   description: string;
   category: CategoryKey;
+  /** materia, doar la categoria „facultate” (uso, mps, pl) */
+  subject: SubjectKey | null;
   position: number;
   featured: boolean;
   lab: string | null;
@@ -78,4 +80,5 @@ export async function getArticle(slug: string): Promise<ArticleFull | null> {
 }
 
 export const categoryOf = (a: { category: CategoryKey }) => CATEGORIES[a.category];
+export const subjectOf = (a: { subject?: SubjectKey | null }) => (a.subject ? SUBJECTS[a.subject] ?? null : null);
 export const urlOf = (a: { slug: string }) => `/articole/${a.slug}`;

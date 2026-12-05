@@ -1,0 +1,77 @@
+---
+/** O materie: laboratoarele ei, în ordine (Lab 08, Lab 09...). */
+import Base from '@/layouts/Base.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import { getArticles } from '@/lib/articles';
+import { labsBySubject, labsCount } from '@/lib/facultate';
+import { CATEGORIES, SUBJECTS, SUBJECT_KEYS, type SubjectKey } from '@/data/site';
+
+const key = Astro.params.materie as SubjectKey;
+if (!SUBJECT_KEYS.includes(key)) return Astro.rewrite('/404');
+const s = SUBJECTS[key];
+const cat = CATEGORIES.facultate;
+const labs = labsBySubject(await getArticles())[key];
+const others = Object.values(SUBJECTS).filter((o) => o.key !== key);
+Astro.response.headers.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Course',
+  name: s.title,
+  courseCode: s.code,
+  description: s.tagline,
+  inLanguage: 'ro',
+  provider: { '@type': 'CollegeOrUniversity', name: 'Universitatea Națională de Știință și Tehnologie POLITEHNICA București' },
+  sameAs: s.ocw,
+};
+---
+
+<Base title={`${s.code}: ${s.title}`} description={`Laboratoarele de ${s.title} (${s.code}, ACS UPB), explicate pas cu pas, cu fișe de recapitulare.`} accent={cat.color} jsonLd={jsonLd}>
+  <header class="mh wrap">
+    <span class="mh__n" aria-hidden="true" data-spin="40">{s.code}</span>
+    <nav class="mh__crumbs" aria-label="Breadcrumb">
+      <a href="/facultate">Facultate</a> <span aria-hidden="true">/</span> <span>{s.code}</span>
+    </nav>
+    <h1 class="display" data-reveal="clip">{s.title}</h1>
+    <p class="mh__tag" data-reveal="up" data-delay="0.15">{s.tagline}</p>
+    <p class="mh__meta" data-reveal="fade" data-delay="0.25">
+      <span>{labs.length ? labsCount(labs.length) : 'În pregătire'}</span>
+      <a href={s.ocw} rel="noopener" target="_blank">Cerințele oficiale pe OCW <span aria-hidden="true">↗</span></a>
+    </p>
+  </header>
+
+  {labs.length ? (
+    <div class="grid wrap">
+      {labs.map((a, i) => <ArticleCard article={a} index={i} />)}
+    </div>
+  ) : (
+    <p class="empty wrap">Laboratoarele de {s.code} apar aici pe rând, pe măsură ce le scriu. Până atunci, materialele oficiale sunt pe <a href={s.ocw} rel="noopener" target="_blank">CS Open CourseWare</a>.</p>
+  )}
+
+  <nav class="other wrap" aria-label="Alte materii">
+    <p class="eyebrow">Alte materii</p>
+    <ul>
+      {others.map((o) => (
+        <li><a href={`/facultate/${o.key}`}><span>{o.code}</span>{o.title}</a></li>
+      ))}
+    </ul>
+  </nav>
+</Base>
+
+<style>
+  .mh { position: relative; padding-top: clamp(8rem, 16vw, 12rem); padding-bottom: 3rem; }
+  .mh__crumbs { display: flex; gap: 0.6rem; font-size: var(--step--1); color: var(--muted); }
+  .mh__crumbs a { color: var(--muted); }
+  .mh .display { color: var(--cat); font-size: clamp(2.2rem, 1rem + 5vw, 6.5rem); margin-top: 0.6rem; max-width: 18ch; overflow-wrap: break-word; hyphens: auto; }
+  .mh__tag { font-size: var(--step-1); color: var(--paper); margin-top: 1rem; max-width: 40rem; }
+  .mh__meta { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; margin-top: 1.2rem; font: 600 var(--step--1) var(--font-mono); color: var(--muted); }
+  .mh__meta a { color: var(--paper); }
+  .mh__n { position: absolute; right: 0; top: 4rem; z-index: -1; font: 800 clamp(6rem, 20vw, 18rem)/1 var(--font-display); color: transparent; -webkit-text-stroke: 2px color-mix(in oklab, var(--cat) 40%, transparent); }
+  .grid { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+  .empty { color: var(--muted); max-width: 40rem; font-size: var(--step-1); }
+  .other { margin-top: 6rem; }
+  .other ul { list-style: none; padding: 0; margin-top: 1rem; border-top: 1px solid var(--ink-3); }
+  .other a { display: flex; gap: 1.5rem; align-items: baseline; padding: 1.2rem 0; border-bottom: 1px solid var(--ink-3); text-decoration: none; font: 700 var(--step-2) var(--font-display); text-transform: uppercase; transition: color 0.3s, padding 0.5s var(--ease-out); }
+  .other a:hover { color: var(--cat); padding-left: 1rem; }
+  .other a span { font: 600 var(--step--1) var(--font-mono); color: var(--muted); min-width: 3ch; }
+</style>

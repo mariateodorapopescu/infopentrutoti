@@ -1,10 +1,10 @@
 ---
 /**
- * Cele 4 categorii, ca panouri uriașe.
+ * Cele 5 categorii, ca panouri uriașe.
  * Pe desktop: secțiunea se „lipește” și scroll-ul vertical devine mișcare orizontală
  * (panourile trec prin fața ta, cu o ușoară rotație 3D). Pe mobil: listă verticală normală.
  */
-import { CATEGORIES } from '@/data/site';
+import { CATEGORIES, categoryHref } from '@/data/site';
 import { getByCategory, urlOf, type ArticleSummary } from '@/lib/articles';
 
 interface Props { articles: ArticleSummary[] }
@@ -25,7 +25,7 @@ const cats = Object.values(CATEGORIES);
           <div class="panel__in">
             <span class="panel__n" aria-hidden="true">{c.index}</span>
             <div class="panel__body">
-              <h3><a href={`/categorii/${c.key}`}>{c.title}</a></h3>
+              <h3><a href={categoryHref(c.key)}>{c.title}</a></h3>
               <p class="panel__tag">{c.tagline}</p>
               <ul>
                 {groups[c.key].map((a) => (

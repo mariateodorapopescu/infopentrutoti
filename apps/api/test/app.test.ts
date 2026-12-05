@@ -135,12 +135,13 @@ describe('securitate și infrastructură', () => {
 });
 
 describe('articole din baza de date', () => {
-  it('listează cele 17 articole publicate, în ordinea categoriilor', async () => {
+  it('listează cele 19 articole publicate, în ordinea categoriilor', async () => {
     const { get } = await makeApp();
     const { items } = await (await get('/api/articles')).json();
-    expect(items).toHaveLength(17);
+    expect(items).toHaveLength(19);
     expect(items[0].category).toBe('diverse');
-    expect(items.at(-1).category).toBe('probleme');
+    expect(items.at(-1).category).toBe('facultate');
+    expect(items.at(-1).subject).toBe('uso');
     const tic = await (await get('/api/articles?category=tic')).json();
     expect(tic.items.every((a: { category: string }) => a.category === 'tic')).toBe(true);
   });
@@ -155,6 +156,22 @@ describe('articole din baza de date', () => {
     const w = await (await get('/api/articles/instalare-windows-10')).json();
     expect(w.coverUrl).toBe('/uploads/soo2.png');
     expect(w.steps).toHaveLength(17);
+  });
+
+  it('laboratoarele de facultate au materie și vecini doar din aceeași materie', async () => {
+    const { get } = await makeApp();
+    const lab8 = await (await get('/api/articles/uso-lab-08-git-github')).json();
+    expect(lab8.subject).toBe('uso');
+    expect(lab8.prev).toBeNull();
+    expect(lab8.next.slug).toBe('uso-lab-09-utilizatori-permisiuni');
+    const lab9 = await (await get('/api/articles/uso-lab-09-utilizatori-permisiuni')).json();
+    expect(lab9.lab).toBe('chmod');
+    expect(lab9.next).toBeNull();
+    // pipe-ul scăpat din tabel ajunge în pagină fără backslash
+    expect(lab9.bodyHtml).toContain('| sudo tee -a /etc/f');
+    expect(lab9.bodyHtml).not.toContain('\\|');
+    const last = (await (await get('/api/articles?category=probleme')).json()).items.at(-1);
+    expect((await (await get(`/api/articles/${last.slug}`)).json()).next).toBeNull();
   });
 
   it('colorează codul C++ cu Shiki', async () => {

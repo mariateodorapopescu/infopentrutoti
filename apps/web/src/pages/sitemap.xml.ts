@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { CATEGORY_KEYS } from '@/data/site';
+import { CATEGORY_KEYS, SUBJECT_KEYS, categoryHref } from '@/data/site';
 import { getArticles } from '@/lib/articles';
 
 /**
@@ -15,7 +15,9 @@ export const GET: APIRoute = async ({ site }) => {
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     url('/'),
     url('/articole'),
-    ...CATEGORY_KEYS.map((c) => url(`/categorii/${c}`)),
+    ...CATEGORY_KEYS.map((c) => url(categoryHref(c))),
+    // doar materiile care au deja laboratoare publicate
+    ...SUBJECT_KEYS.filter((m) => articles.some((a) => a.subject === m)).map((m) => url(`/facultate/${m}`)),
     ...articles.map((a) => url(`/articole/${a.slug}`, a.updatedAt)),
     url('/despre'),
     url('/contact'),
